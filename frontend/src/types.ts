@@ -52,6 +52,11 @@ export interface ElectronAPI {
   app: {
     getDownloadsPath: () => Promise<string>;
   };
+  wvd: {
+    check: () => Promise<boolean>;
+    import: () => Promise<{ success: boolean; error?: string }>;
+    remove: () => Promise<{ success: boolean; error?: string }>;
+  };
 }
 
 export interface CookieData {

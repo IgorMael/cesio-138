@@ -27,6 +27,11 @@ export interface ElectronAPI {
   app: {
     getDownloadsPath: () => Promise<string>;
   };
+  wvd: {
+    check: () => Promise<boolean>;
+    import: () => Promise<{ success: boolean; error?: string }>;
+    remove: () => Promise<{ success: boolean; error?: string }>;
+  };
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -63,5 +68,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   app: {
     getDownloadsPath: () => ipcRenderer.invoke('app:getDownloadsPath'),
+  },
+  wvd: {
+    check: () => ipcRenderer.invoke('wvd:check'),
+    import: () => ipcRenderer.invoke('wvd:import'),
+    remove: () => ipcRenderer.invoke('wvd:remove'),
   },
 } satisfies ElectronAPI);

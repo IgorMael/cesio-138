@@ -1,6 +1,6 @@
 {
   "name": "cesio-138",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "Cesio-138 — Streaming video downloader with embedded browser",

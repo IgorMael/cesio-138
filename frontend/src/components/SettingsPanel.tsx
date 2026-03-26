@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import type { AppSettings } from '../types';
 
 interface SettingsPanelProps {
@@ -10,6 +10,18 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
   const update = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
     onSettingsChange({ ...settings, [key]: value });
   };
+
+  const [wvdLoaded, setWvdLoaded] = useState<boolean | null>(null);
+  const [wvdBusy, setWvdBusy] = useState(false);
+
+  const checkWvd = useCallback(async () => {
+    const loaded = await window.electronAPI?.wvd.check();
+    setWvdLoaded(loaded ?? false);
+  }, []);
+
+  useEffect(() => {
+    checkWvd();
+  }, [checkWvd]);
 
   // Set default output dir to system Downloads if empty
   useEffect(() => {
@@ -23,6 +35,30 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
   const chooseDir = async () => {
     const dir = await window.electronAPI?.dialog.chooseDir();
     if (dir) update('outputDir', dir);
+  };
+
+  const importWvd = async () => {
+    setWvdBusy(true);
+    try {
+      const result = await window.electronAPI?.wvd.import();
+      if (result?.success) {
+        setWvdLoaded(true);
+      }
+    } finally {
+      setWvdBusy(false);
+    }
+  };
+
+  const removeWvd = async () => {
+    setWvdBusy(true);
+    try {
+      const result = await window.electronAPI?.wvd.remove();
+      if (result?.success) {
+        setWvdLoaded(false);
+      }
+    } finally {
+      setWvdBusy(false);
+    }
   };
 
   return (
@@ -48,6 +84,53 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
               placeholder="Paste GLBID or Mubi token here..."
               className="w-full h-9 px-3 rounded-lg bg-surface-200 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent/50 placeholder-text-muted border border-surface-300"
             />
+          </div>
+        </section>
+
+        {/* Widevine CDM */}
+        <section className="space-y-3">
+          <h2 className="text-sm font-medium text-text-primary">Widevine CDM</h2>
+          <p className="text-xs text-text-muted">
+            A <code className="text-text-secondary">device.wvd</code> file is required to decrypt DRM-protected content.
+            Import your file below — it will be stored within the app data.
+          </p>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <div
+                className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
+                  wvdLoaded === null
+                    ? 'bg-surface-300 animate-pulse'
+                    : wvdLoaded
+                      ? 'bg-green-500'
+                      : 'bg-red-500'
+                }`}
+              />
+              <span className="text-sm text-text-secondary truncate">
+                {wvdLoaded === null
+                  ? 'Checking...'
+                  : wvdLoaded
+                    ? 'device.wvd loaded'
+                    : 'device.wvd not found'}
+              </span>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <button
+                onClick={importWvd}
+                disabled={wvdBusy}
+                className="h-8 px-3 rounded-lg bg-accent/15 text-accent text-xs font-medium border border-accent/30 hover:bg-accent/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {wvdBusy ? 'Importing...' : wvdLoaded ? 'Replace' : 'Import'}
+              </button>
+              {wvdLoaded && (
+                <button
+                  onClick={removeWvd}
+                  disabled={wvdBusy}
+                  className="h-8 px-3 rounded-lg bg-red-500/10 text-red-400 text-xs font-medium border border-red-500/20 hover:bg-red-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
@@ -117,7 +200,7 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
         {/* About */}
         <section className="space-y-2 pt-4 border-t border-surface-200">
           <p className="text-xs text-text-muted">
-            Cesio-138 v1.0.0 — Streaming Video Downloader
+            Cesio-138 v1.1.1 — Streaming Video Downloader
           </p>
           <p className="text-xs text-text-muted">
             Supported: Globoplay, Mubi

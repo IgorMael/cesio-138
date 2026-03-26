@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
 import * as path from 'path';
+import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 import { PythonBridge } from './python-bridge.js';
 
@@ -9,7 +10,7 @@ const __dirname = path.dirname(__filename);
 let mainWindow: BrowserWindow | null = null;
 let pythonBridge: PythonBridge | null = null;
 
-const isDev = process.env.NODE_ENV !== 'production' || !app.isPackaged;
+const isDev = !app.isPackaged;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -196,6 +197,57 @@ ipcMain.handle('dialog:chooseDir', async () => {
 
 ipcMain.handle('app:getDownloadsPath', () => {
   return app.getPath('downloads');
+});
+
+// ─── Device WVD Management ───────────────────────────────────────────────────
+
+function getWvdPath(): string {
+  const projectRoot = getProjectRoot();
+  return path.join(projectRoot, 'device.wvd');
+}
+
+ipcMain.handle('wvd:check', () => {
+  const wvdPath = getWvdPath();
+  return fs.existsSync(wvdPath);
+});
+
+ipcMain.handle('wvd:import', async () => {
+  if (!mainWindow) return { success: false, error: 'No window' };
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    title: 'Select device.wvd file',
+    filters: [{ name: 'Widevine Device', extensions: ['wvd'] }],
+  });
+  if (result.canceled || result.filePaths.length === 0) {
+    return { success: false, error: 'Cancelled' };
+  }
+  const sourcePath = result.filePaths[0];
+  const destPath = getWvdPath();
+  try {
+    // Ensure parent directory exists
+    const destDir = path.dirname(destPath);
+    if (!fs.existsSync(destDir)) {
+      fs.mkdirSync(destDir, { recursive: true });
+    }
+    fs.copyFileSync(sourcePath, destPath);
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { success: false, error: message };
+  }
+});
+
+ipcMain.handle('wvd:remove', () => {
+  const wvdPath = getWvdPath();
+  try {
+    if (fs.existsSync(wvdPath)) {
+      fs.unlinkSync(wvdPath);
+    }
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { success: false, error: message };
+  }
 });
 
 // ─── Webview Session Setup ───────────────────────────────────────────────────
