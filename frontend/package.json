@@ -3,7 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cesio-138 — Globoplay video downloader with embedded browser",
+  "description": "Cesio-138 — Streaming video downloader with embedded browser",
+  "author": "IgorMael",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IgorMael/cesio-138.git"
+  },
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",

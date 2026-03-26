@@ -31,4 +31,6 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 
+publish: null
+
 asar: true
