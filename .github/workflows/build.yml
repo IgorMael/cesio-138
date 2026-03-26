@@ -102,30 +102,34 @@ jobs:
             backend/_frozen_entry.py
 
           rm -f backend/_frozen_entry.py
+          # Ensure the output directory is writable by subsequent steps
+          chmod -R u+rwx app-data/bin
 
       # ── Download external binaries (Linux) ─────────────────────────────────
       - name: Download binaries (Linux)
         if: matrix.platform == 'linux'
+        shell: bash
         run: |
+          set -euo pipefail
           BIN=app-data/bin
 
           # N_m3u8DL-RE
           N_VER="v0.5.1-beta"
           curl -fSL "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_VER}/N_m3u8DL-RE_${N_VER}_linux-x64_20251029.tar.gz" -o /tmp/n_m3u8.tar.gz
           tar -xzf /tmp/n_m3u8.tar.gz -C /tmp/
-          find /tmp -maxdepth 2 -name 'N_m3u8DL-RE' -type f -exec cp {} "$BIN/N_m3u8DL-RE" \;
-          chmod +x "$BIN/N_m3u8DL-RE"
+          find /tmp -maxdepth 2 -name 'N_m3u8DL-RE' -type f -exec install -m 755 {} "$BIN/N_m3u8DL-RE" \;
 
-          # shaka-packager
-          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-linux-x64" -o "$BIN/shaka-packager"
-          chmod +x "$BIN/shaka-packager"
+          # shaka-packager (pinned to known good version)
+          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/download/v3.7.0/packager-linux-x64" -o "$BIN/shaka-packager"
+          chmod 755 "$BIN/shaka-packager"
 
-          # ffmpeg static
-          curl -fSL "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" -o /tmp/ffmpeg.tar.xz
-          tar -xf /tmp/ffmpeg.tar.xz -C /tmp/
-          cp /tmp/ffmpeg-*-amd64-static/ffmpeg "$BIN/ffmpeg"
-          cp /tmp/ffmpeg-*-amd64-static/ffprobe "$BIN/ffprobe"
-          chmod +x "$BIN/ffmpeg" "$BIN/ffprobe"
+          # ffmpeg + ffprobe via apt (pre-cached on ubuntu-22.04 runners)
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          install -m 755 "$(which ffmpeg)"  "$BIN/ffmpeg"
+          install -m 755 "$(which ffprobe)" "$BIN/ffprobe"
+
+          echo "--- bin dir contents ---"
+          ls -lh "$BIN/"
 
       # ── Download external binaries (Windows) ───────────────────────────────
       - name: Download binaries (Windows)
