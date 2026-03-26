@@ -110,25 +110,39 @@ jobs:
         if: matrix.platform == 'linux'
         shell: bash
         run: |
-          set -euo pipefail
-          BIN=app-data/bin
+          set -euxo pipefail
+          BIN="${GITHUB_WORKSPACE}/app-data/bin"
+          ls -la "$BIN/"
+          echo "whoami: $(whoami), id: $(id)"
+
+          TMPD="$(mktemp -d)"
 
           # N_m3u8DL-RE
           N_VER="v0.5.1-beta"
-          curl -fSL "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_VER}/N_m3u8DL-RE_${N_VER}_linux-x64_20251029.tar.gz" -o /tmp/n_m3u8.tar.gz
-          tar -xzf /tmp/n_m3u8.tar.gz -C /tmp/
-          find /tmp -maxdepth 2 -name 'N_m3u8DL-RE' -type f -exec install -m 755 {} "$BIN/N_m3u8DL-RE" \;
+          curl -fSL "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_VER}/N_m3u8DL-RE_${N_VER}_linux-x64_20251029.tar.gz" \
+            -o "${TMPD}/n_m3u8.tar.gz"
+          tar -xzf "${TMPD}/n_m3u8.tar.gz" -C "${TMPD}/"
+          ls -laR "${TMPD}/"
+          # Copy whichever file is the binary
+          N_BIN=$(find "${TMPD}" -name 'N_m3u8DL-RE' -type f | head -1)
+          cp "${N_BIN}" "$BIN/N_m3u8DL-RE"
+          chmod 755 "$BIN/N_m3u8DL-RE"
 
-          # shaka-packager (pinned to known good version)
-          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/download/v3.7.0/packager-linux-x64" -o "$BIN/shaka-packager"
+          # shaka-packager
+          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/download/v3.7.0/packager-linux-x64" \
+            -o "$BIN/shaka-packager"
           chmod 755 "$BIN/shaka-packager"
 
-          # ffmpeg + ffprobe via apt (pre-cached on ubuntu-22.04 runners)
+          # ffmpeg + ffprobe via apt
+          sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ffmpeg
-          install -m 755 "$(which ffmpeg)"  "$BIN/ffmpeg"
-          install -m 755 "$(which ffprobe)" "$BIN/ffprobe"
+          cp "$(which ffmpeg)"  "$BIN/ffmpeg"
+          cp "$(which ffprobe)" "$BIN/ffprobe"
+          chmod 755 "$BIN/ffmpeg" "$BIN/ffprobe"
 
-          echo "--- bin dir contents ---"
+          rm -rf "${TMPD}"
+
+          echo "--- final bin dir ---"
           ls -lh "$BIN/"
 
       # ── Download external binaries (Windows) ───────────────────────────────
