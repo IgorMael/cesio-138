@@ -1,0 +1,190 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Cesio-138 — Multi-platform Build
+#
+# Builds self-contained distributables for Linux and Windows.
+# Triggered manually via workflow_dispatch or on version tags.
+#
+# Each platform runner:
+#   1. Freezes the Python backend with PyInstaller (native)
+#   2. Downloads platform-specific external binaries
+#   3. Packages with electron-builder
+#   4. Uploads artifacts
+# ──────────────────────────────────────────────────────────────────────────────
+name: Build & Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+            electron_target: linux
+          - os: windows-latest
+            platform: win
+            electron_target: win
+
+    runs-on: ${{ matrix.os }}
+    name: Build (${{ matrix.platform }})
+
+    steps:
+      # ── Checkout ──────────────────────────────────────────────────────────
+      - uses: actions/checkout@v4
+
+      # ── Setup Node.js ─────────────────────────────────────────────────────
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # ── Setup Python ──────────────────────────────────────────────────────
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # ── Install Python dependencies ────────────────────────────────────────
+      - name: Install Python deps
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      # ── Prepare app-data ──────────────────────────────────────────────────
+      - name: Prepare app-data directory
+        shell: bash
+        run: |
+          mkdir -p app-data/bin
+          if [[ -f device.wvd ]]; then
+            cp device.wvd app-data/
+          fi
+
+      # ── Freeze Python backend ─────────────────────────────────────────────
+      - name: Freeze backend with PyInstaller
+        shell: bash
+        run: |
+          cat > backend/_frozen_entry.py << 'EOF'
+          import sys
+          sys.argv.append("--ipc")
+          from backend.main import main
+          main()
+          EOF
+
+          pyinstaller \
+            --noconfirm \
+            --onefile \
+            --name "cesio-backend" \
+            --distpath "app-data/bin" \
+            --workpath "tmp/pyinstaller-build" \
+            --specpath "tmp" \
+            --hidden-import backend.providers.globoplay \
+            --hidden-import backend.drm.widevine \
+            --hidden-import backend.drm.pssh \
+            --hidden-import backend.cache \
+            --hidden-import backend.config \
+            --hidden-import pywidevine \
+            --hidden-import construct \
+            --hidden-import httpx \
+            --hidden-import lxml \
+            --hidden-import google.protobuf \
+            --collect-all pywidevine \
+            backend/_frozen_entry.py
+
+          rm -f backend/_frozen_entry.py
+
+      # ── Download external binaries (Linux) ─────────────────────────────────
+      - name: Download binaries (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          BIN=app-data/bin
+
+          # N_m3u8DL-RE
+          N_VER="v0.5.1-beta"
+          curl -fSL "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_VER}/N_m3u8DL-RE_${N_VER}_linux-x64_20251029.tar.gz" -o /tmp/n_m3u8.tar.gz
+          tar -xzf /tmp/n_m3u8.tar.gz -C /tmp/
+          find /tmp -maxdepth 2 -name 'N_m3u8DL-RE' -type f -exec cp {} "$BIN/N_m3u8DL-RE" \;
+          chmod +x "$BIN/N_m3u8DL-RE"
+
+          # shaka-packager
+          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-linux-x64" -o "$BIN/shaka-packager"
+          chmod +x "$BIN/shaka-packager"
+
+          # ffmpeg static
+          curl -fSL "https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz" -o /tmp/ffmpeg.tar.xz
+          tar -xf /tmp/ffmpeg.tar.xz -C /tmp/
+          cp /tmp/ffmpeg-*-amd64-static/ffmpeg "$BIN/ffmpeg"
+          cp /tmp/ffmpeg-*-amd64-static/ffprobe "$BIN/ffprobe"
+          chmod +x "$BIN/ffmpeg" "$BIN/ffprobe"
+
+      # ── Download external binaries (Windows) ───────────────────────────────
+      - name: Download binaries (Windows)
+        if: matrix.platform == 'win'
+        shell: bash
+        run: |
+          BIN=app-data/bin
+
+          # N_m3u8DL-RE
+          N_VER="v0.5.1-beta"
+          curl -fSL "https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_VER}/N_m3u8DL-RE_${N_VER}_win-x64_20251029.zip" -o /tmp/n_m3u8.zip
+          unzip -o /tmp/n_m3u8.zip -d /tmp/n_m3u8
+          find /tmp/n_m3u8 -name 'N_m3u8DL-RE.exe' -exec cp {} "$BIN/N_m3u8DL-RE.exe" \;
+
+          # shaka-packager
+          curl -fSL "https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-win-x64.exe" -o "$BIN/shaka-packager.exe"
+
+          # ffmpeg
+          curl -fSL "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -o /tmp/ffmpeg.zip
+          unzip -o /tmp/ffmpeg.zip -d /tmp/ffmpeg
+          find /tmp/ffmpeg -name 'ffmpeg.exe' -path '*/bin/*' -exec cp {} "$BIN/ffmpeg.exe" \;
+          find /tmp/ffmpeg -name 'ffprobe.exe' -path '*/bin/*' -exec cp {} "$BIN/ffprobe.exe" \;
+
+      # ── Build Electron frontend ────────────────────────────────────────────
+      - name: Install frontend deps
+        working-directory: frontend
+        run: npm ci
+
+      - name: Compile frontend
+        working-directory: frontend
+        run: npm run build
+
+      # ── Package with electron-builder ──────────────────────────────────────
+      - name: Package (${{ matrix.platform }})
+        working-directory: frontend
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --${{ matrix.electron_target }} --publish never
+
+      # ── Upload artifacts ───────────────────────────────────────────────────
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cesio-138-${{ matrix.platform }}
+          path: |
+            release/*.AppImage
+            release/*.tar.gz
+            release/*.exe
+            release/*.zip
+            release/*.yml
+          if-no-files-found: warn
+
+      # ── Publish to GitHub Release (on tags only) ───────────────────────────
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.AppImage
+            release/*.tar.gz
+            release/*.exe
+          draft: true

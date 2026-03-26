@@ -1,0 +1,65 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+export interface ElectronAPI {
+  python: {
+    send: (command: Record<string, unknown>) => Promise<void>;
+    onEvent: (callback: (data: Record<string, unknown>) => void) => () => void;
+    onStatus: (callback: (status: string) => void) => () => void;
+  };
+  window: {
+    minimize: () => Promise<void>;
+    maximize: () => Promise<void>;
+    close: () => Promise<void>;
+    isMaximized: () => Promise<boolean>;
+  };
+  cookies: {
+    get: (partition: string, url: string) => Promise<unknown[]>;
+    getGLBID: (partition: string) => Promise<string | null>;
+    getAll: (partition: string) => Promise<Array<{ name: string; domain: string; value: string }>>;
+  };
+  shell: {
+    openPath: (filePath: string) => Promise<void>;
+  };
+  dialog: {
+    chooseDir: () => Promise<string | null>;
+  };
+  app: {
+    getDownloadsPath: () => Promise<string>;
+  };
+}
+
+contextBridge.exposeInMainWorld('electronAPI', {
+  python: {
+    send: (command: Record<string, unknown>) => ipcRenderer.invoke('python:send', command),
+    onEvent: (callback: (data: Record<string, unknown>) => void) => {
+      const handler = (_event: unknown, data: Record<string, unknown>) => callback(data);
+      ipcRenderer.on('python:event', handler);
+      return () => ipcRenderer.removeListener('python:event', handler);
+    },
+    onStatus: (callback: (status: string) => void) => {
+      const handler = (_event: unknown, status: string) => callback(status);
+      ipcRenderer.on('python:status', handler);
+      return () => ipcRenderer.removeListener('python:status', handler);
+    },
+  },
+  window: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    maximize: () => ipcRenderer.invoke('window:maximize'),
+    close: () => ipcRenderer.invoke('window:close'),
+    isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+  },
+  cookies: {
+    get: (partition: string, url: string) => ipcRenderer.invoke('cookies:get', partition, url),
+    getGLBID: (partition: string) => ipcRenderer.invoke('cookies:getGLBID', partition),
+    getAll: (partition: string) => ipcRenderer.invoke('cookies:getAll', partition),
+  },
+  shell: {
+    openPath: (filePath: string) => ipcRenderer.invoke('shell:openPath', filePath),
+  },
+  dialog: {
+    chooseDir: () => ipcRenderer.invoke('dialog:chooseDir'),
+  },
+  app: {
+    getDownloadsPath: () => ipcRenderer.invoke('app:getDownloadsPath'),
+  },
+} satisfies ElectronAPI);

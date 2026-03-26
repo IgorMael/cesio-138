@@ -1,0 +1,197 @@
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import * as path from 'path';
+import { fileURLToPath } from 'url';
+import { PythonBridge } from './python-bridge.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+let mainWindow: BrowserWindow | null = null;
+let pythonBridge: PythonBridge | null = null;
+
+const isDev = process.env.NODE_ENV !== 'production' || !app.isPackaged;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1400,
+    height: 900,
+    minWidth: 1000,
+    minHeight: 700,
+    frame: false,
+    backgroundColor: '#121212',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      webviewTag: true,
+    },
+  });
+
+  if (isDev) {
+    mainWindow.loadURL('http://localhost:5173');
+  } else {
+    mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+// ─── Python Bridge ───────────────────────────────────────────────────────────
+
+function getProjectRoot(): string {
+  if (app.isPackaged) {
+    // In production: resources are at process.resourcesPath/app-data/
+    return path.join(process.resourcesPath, 'app-data');
+  }
+  // In dev: __dirname is frontend/dist-electron, go up twice to workspace root
+  return path.resolve(__dirname, '..', '..');
+}
+
+function startPythonBridge() {
+  const projectRoot = getProjectRoot();
+  pythonBridge = new PythonBridge(projectRoot);
+
+  pythonBridge.on('event', (data: Record<string, unknown>) => {
+    mainWindow?.webContents.send('python:event', data);
+  });
+
+  pythonBridge.on('error', (err: string) => {
+    mainWindow?.webContents.send('python:event', { event: 'error', message: err });
+  });
+
+  pythonBridge.on('status', (status: string) => {
+    mainWindow?.webContents.send('python:status', status);
+  });
+
+  pythonBridge.start();
+}
+
+// ─── IPC Handlers ────────────────────────────────────────────────────────────
+
+ipcMain.handle('python:send', (_event, command: Record<string, unknown>) => {
+  pythonBridge?.send(command);
+});
+
+ipcMain.handle('window:minimize', () => mainWindow?.minimize());
+ipcMain.handle('window:maximize', () => {
+  if (mainWindow?.isMaximized()) {
+    mainWindow.unmaximize();
+  } else {
+    mainWindow?.maximize();
+  }
+});
+ipcMain.handle('window:close', () => mainWindow?.close());
+ipcMain.handle('window:isMaximized', () => mainWindow?.isMaximized());
+
+// Get cookies from a webview's session
+ipcMain.handle('cookies:get', async (_event, partitionName: string, url: string) => {
+  try {
+    const ses = session.fromPartition(partitionName);
+    const cookies = await ses.cookies.get({ url });
+    return cookies;
+  } catch {
+    return [];
+  }
+});
+
+// Get specific GLBID cookie
+ipcMain.handle('cookies:getGLBID', async (_event, partitionName: string) => {
+  try {
+    const ses = session.fromPartition(partitionName);
+
+    // Try multiple domain patterns — Globo sets GLBID on different domains
+    const urls = [
+      'https://globoplay.globo.com',
+      'https://login.globo.com',
+      'https://globo.com',
+    ];
+
+    for (const url of urls) {
+      const cookies = await ses.cookies.get({ url, name: 'GLBID' });
+      if (cookies.length > 0) return cookies[0].value;
+    }
+
+    // Fallback: search ALL cookies in the partition for GLBID
+    const allCookies = await ses.cookies.get({});
+    const glbid = allCookies.find((c) => c.name === 'GLBID');
+    if (glbid) return glbid.value;
+
+    return null;
+  } catch {
+    return null;
+  }
+});
+
+// Debug: list all cookies in a partition
+ipcMain.handle('cookies:getAll', async (_event, partitionName: string) => {
+  try {
+    const ses = session.fromPartition(partitionName);
+    const cookies = await ses.cookies.get({});
+    return cookies.map((c) => ({ name: c.name, domain: c.domain, value: c.value.substring(0, 20) + '...' }));
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle('shell:openPath', async (_event, filePath: string) => {
+  try {
+    shell.showItemInFolder(filePath);
+  } catch {
+    // Fallback: open the parent directory
+    const dir = path.dirname(filePath);
+    shell.openPath(dir);
+  }
+});
+
+ipcMain.handle('dialog:chooseDir', async () => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory', 'createDirectory'],
+    title: 'Choose download folder',
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle('app:getDownloadsPath', () => {
+  return app.getPath('downloads');
+});
+
+// ─── Webview Session Setup ───────────────────────────────────────────────────
+
+const CHROME_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36';
+
+function setupWebviewSession() {
+  const ses = session.fromPartition('persist:gdown');
+
+  // Use a standard Chrome user-agent so sites don't block Electron
+  ses.setUserAgent(CHROME_UA);
+
+  // Allow common permission requests (geolocation, notifications, etc.)
+  ses.setPermissionRequestHandler((_webContents, permission, callback) => {
+    const allowed = ['media', 'fullscreen', 'pointerLock', 'clipboard-read', 'clipboard-sanitized-write'];
+    callback(allowed.includes(permission));
+  });
+}
+
+// ─── App Lifecycle ───────────────────────────────────────────────────────────
+
+app.whenReady().then(() => {
+  setupWebviewSession();
+  createWindow();
+  startPythonBridge();
+});
+
+app.on('window-all-closed', () => {
+  pythonBridge?.stop();
+  app.quit();
+});
+
+app.on('activate', () => {
+  if (mainWindow === null) {
+    createWindow();
+  }
+});

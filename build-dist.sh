@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# ──────────────────────────────────────────────────────────────────────────────
+# Cesio-138 — Distribution Build Script
+#
+# Builds a self-contained distributable for Linux or Windows (cross-compile).
+# The final package includes:
+#   • Electron app (frontend)
+#   • Python backend (frozen with PyInstaller — no Python needed at runtime)
+#   • External binaries (N_m3u8DL-RE, shaka-packager, ffmpeg)
+#   • device.wvd (Widevine CDM)
+#
+# Usage:
+#   ./build-dist.sh              # Build for current platform (auto-detect)
+#   ./build-dist.sh --skip-bins  # Build without downloading binaries (already present)
+#
+# For BOTH platforms, use GitHub Actions (see .github/workflows/build.yml)
+# which builds natively on Linux and Windows runners.
+#
+# Prerequisites:
+#   • Node.js >= 18, npm
+#   • Python 3.8+ with venv
+#   • Internet connection (first build downloads external binaries)
+#   • On Windows: run from Git Bash / MSYS2
+# ──────────────────────────────────────────────────────────────────────────────
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
+
+SKIP_BINS=false
+for arg in "$@"; do
+  case "$arg" in
+    --skip-bins) SKIP_BINS=true ;;
+  esac
+done
+
+# Colors
+R='\033[0;31m' G='\033[0;32m' Y='\033[0;33m' B='\033[0;34m' NC='\033[0m'
+info()  { echo -e "${B}[INFO]${NC}  $*"; }
+ok()    { echo -e "${G}[OK]${NC}    $*"; }
+warn()  { echo -e "${Y}[WARN]${NC}  $*"; }
+err()   { echo -e "${R}[ERR]${NC}   $*" >&2; }
+
+# ─── 1. Detect platform ──────────────────────────────────────────────────────
+PLATFORM="$(uname -s)"
+ARCH="$(uname -m)"
+info "Platform: $PLATFORM $ARCH"
+
+case "$PLATFORM" in
+  Linux*)  OS=linux  ;;
+  MINGW*|MSYS*|CYGWIN*) OS=win ;;
+  *)       err "Unsupported platform: $PLATFORM"; exit 1 ;;
+esac
+
+# ─── 2. Prepare app-data directory ───────────────────────────────────────────
+# This directory is bundled as extraResources inside the Electron app.
+# Structure:
+#   app-data/
+#     bin/           ← cesio-backend + external tools
+#     backend/       ← Python source (only needed for dev; PyInstaller bundles it)
+#     device.wvd
+APP_DATA="$SCRIPT_DIR/app-data"
+rm -rf "$APP_DATA"
+mkdir -p "$APP_DATA/bin"
+
+info "Preparing app-data..."
+
+# Copy device.wvd
+if [[ -f "$SCRIPT_DIR/device.wvd" ]]; then
+  cp "$SCRIPT_DIR/device.wvd" "$APP_DATA/"
+  ok "device.wvd copied"
+else
+  warn "device.wvd not found — DRM content won't work without it"
+fi
+
+# ─── 3. Freeze Python backend with PyInstaller ──────────────────────────────
+info "Freezing Python backend with PyInstaller..."
+
+# Ensure venv exists
+if [[ ! -d "$SCRIPT_DIR/venv" ]]; then
+  info "Creating Python venv..."
+  python3 -m venv "$SCRIPT_DIR/venv"
+fi
+
+if [[ "$OS" == "win" ]]; then
+  PIP="$SCRIPT_DIR/venv/Scripts/pip"
+  PYINSTALLER="$SCRIPT_DIR/venv/Scripts/pyinstaller"
+else
+  PIP="$SCRIPT_DIR/venv/bin/pip"
+  PYINSTALLER="$SCRIPT_DIR/venv/bin/pyinstaller"
+fi
+
+"$PIP" install --upgrade pip
+"$PIP" install -r "$SCRIPT_DIR/requirements.txt"
+
+# Install PyInstaller into venv
+"$PIP" install pyinstaller 2>/dev/null || true
+
+# Create a simple entry-point wrapper for PyInstaller
+cat > "$SCRIPT_DIR/backend/_frozen_entry.py" << 'PYEOF'
+"""PyInstaller entry point for Cesio-138 backend."""
+import sys
+sys.argv.append("--ipc")
+from backend.main import main
+main()
+PYEOF
+
+"$PYINSTALLER" \
+  --noconfirm \
+  --onefile \
+  --name "cesio-backend" \
+  --distpath "$APP_DATA/bin" \
+  --workpath "$SCRIPT_DIR/tmp/pyinstaller-build" \
+  --specpath "$SCRIPT_DIR/tmp" \
+  --hidden-import backend.providers.globoplay \
+  --hidden-import backend.drm.widevine \
+  --hidden-import backend.drm.pssh \
+  --hidden-import backend.cache \
+  --hidden-import backend.config \
+  --hidden-import pywidevine \
+  --hidden-import construct \
+  --hidden-import httpx \
+  --hidden-import lxml \
+  --hidden-import google.protobuf \
+  --collect-all pywidevine \
+  "$SCRIPT_DIR/backend/_frozen_entry.py"
+
+rm -f "$SCRIPT_DIR/backend/_frozen_entry.py"
+ok "Python backend frozen → app-data/bin/cesio-backend"
+
+# ─── 4. Download external binaries ──────────────────────────────────────────
+if [[ "$SKIP_BINS" == "false" ]]; then
+  info "Downloading external binaries..."
+
+  BIN_DIR="$APP_DATA/bin"
+
+  if [[ "$OS" == "linux" ]]; then
+    # N_m3u8DL-RE (distributed as tar.gz)
+    if [[ ! -f "$BIN_DIR/N_m3u8DL-RE" ]]; then
+      info "  Downloading N_m3u8DL-RE (linux-x64)..."
+      N_M3U8_VER="v0.5.1-beta"
+      N_M3U8_URL="https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_M3U8_VER}/N_m3u8DL-RE_${N_M3U8_VER}_linux-x64_20251029.tar.gz"
+      curl -fSL "$N_M3U8_URL" -o "/tmp/n_m3u8dl-re.tar.gz"
+      tar -xzf "/tmp/n_m3u8dl-re.tar.gz" -C /tmp/
+      cp /tmp/N_m3u8DL-RE "$BIN_DIR/N_m3u8DL-RE" 2>/dev/null \
+        || find /tmp -maxdepth 2 -name 'N_m3u8DL-RE' -type f -exec cp {} "$BIN_DIR/N_m3u8DL-RE" \;
+      chmod +x "$BIN_DIR/N_m3u8DL-RE"
+      rm -f /tmp/n_m3u8dl-re.tar.gz /tmp/N_m3u8DL-RE
+      ok "  N_m3u8DL-RE downloaded"
+    fi
+
+    # shaka-packager (bare binary, named packager-linux-x64)
+    if [[ ! -f "$BIN_DIR/shaka-packager" ]]; then
+      info "  Downloading shaka-packager (linux-x64)..."
+      SHAKA_URL="https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-linux-x64"
+      curl -fSL "$SHAKA_URL" -o "$BIN_DIR/shaka-packager"
+      chmod +x "$BIN_DIR/shaka-packager"
+      ok "  shaka-packager downloaded"
+    fi
+
+    # ffmpeg (static build)
+    if [[ ! -f "$BIN_DIR/ffmpeg" ]]; then
+      info "  Downloading ffmpeg (linux-x64 static)..."
+      FFMPEG_URL="https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz"
+      curl -fSL "$FFMPEG_URL" -o "/tmp/ffmpeg-static.tar.xz"
+      tar -xf "/tmp/ffmpeg-static.tar.xz" -C /tmp/
+      cp /tmp/ffmpeg-*-amd64-static/ffmpeg "$BIN_DIR/ffmpeg"
+      cp /tmp/ffmpeg-*-amd64-static/ffprobe "$BIN_DIR/ffprobe"
+      chmod +x "$BIN_DIR/ffmpeg" "$BIN_DIR/ffprobe"
+      rm -rf /tmp/ffmpeg-static.tar.xz /tmp/ffmpeg-*-amd64-static
+      ok "  ffmpeg + ffprobe downloaded"
+    fi
+
+    # mkvmerge (from mkvtoolnix — needed for mkv muxing by N_m3u8DL-RE)
+    if [[ ! -f "$BIN_DIR/mkvmerge" ]]; then
+      if command -v mkvmerge &>/dev/null; then
+        cp "$(command -v mkvmerge)" "$BIN_DIR/mkvmerge"
+        ok "  mkvmerge copied from system"
+      else
+        warn "  mkvmerge not found — MKV output won't work. Install mkvtoolnix."
+      fi
+    fi
+
+  elif [[ "$OS" == "win" ]]; then
+    # N_m3u8DL-RE
+    if [[ ! -f "$BIN_DIR/N_m3u8DL-RE.exe" ]]; then
+      info "  Downloading N_m3u8DL-RE (win-x64)..."
+      N_M3U8_VER="v0.5.1-beta"
+      N_M3U8_URL="https://github.com/nilaoda/N_m3u8DL-RE/releases/download/${N_M3U8_VER}/N_m3u8DL-RE_${N_M3U8_VER}_win-x64_20251029.zip"
+      curl -fSL "$N_M3U8_URL" -o "/tmp/n_m3u8dl-re.zip"
+      unzip -o "/tmp/n_m3u8dl-re.zip" -d /tmp/n_m3u8
+      find /tmp/n_m3u8 -name 'N_m3u8DL-RE.exe' -exec cp {} "$BIN_DIR/N_m3u8DL-RE.exe" \;
+      rm -rf /tmp/n_m3u8dl-re.zip /tmp/n_m3u8
+      ok "  N_m3u8DL-RE.exe downloaded"
+    fi
+
+    # shaka-packager
+    if [[ ! -f "$BIN_DIR/shaka-packager.exe" ]]; then
+      info "  Downloading shaka-packager (win-x64)..."
+      SHAKA_URL="https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-win-x64.exe"
+      curl -fSL "$SHAKA_URL" -o "$BIN_DIR/shaka-packager.exe"
+      ok "  shaka-packager.exe downloaded"
+    fi
+
+    # ffmpeg
+    if [[ ! -f "$BIN_DIR/ffmpeg.exe" ]]; then
+      info "  Downloading ffmpeg (win-x64)..."
+      FFMPEG_URL="https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+      curl -fSL "$FFMPEG_URL" -o "/tmp/ffmpeg-win.zip"
+      unzip -o "/tmp/ffmpeg-win.zip" -d /tmp/ffmpeg-win
+      find /tmp/ffmpeg-win -name 'ffmpeg.exe' -path '*/bin/*' -exec cp {} "$BIN_DIR/ffmpeg.exe" \;
+      find /tmp/ffmpeg-win -name 'ffprobe.exe' -path '*/bin/*' -exec cp {} "$BIN_DIR/ffprobe.exe" \;
+      rm -rf /tmp/ffmpeg-win.zip /tmp/ffmpeg-win
+      ok "  ffmpeg.exe + ffprobe.exe downloaded"
+    fi
+  fi
+else
+  info "Skipping binary downloads (--skip-bins)"
+fi
+
+# ─── 5. Build Electron frontend ─────────────────────────────────────────────
+info "Building Electron frontend..."
+cd "$SCRIPT_DIR/frontend"
+
+# Install npm deps if needed
+if [[ ! -d "node_modules" ]]; then
+  npm install
+fi
+
+# Compile TypeScript + Vite + electron-builder
+npm run build
+ok "Frontend compiled (TypeScript + Vite)"
+
+# ─── 6. Package with electron-builder ────────────────────────────────────────
+info "Packaging with electron-builder..."
+npx electron-builder --$OS
+ok "electron-builder finished"
+
+cd "$SCRIPT_DIR"
+
+# ─── 7. Summary ─────────────────────────────────────────────────────────────
+echo ""
+echo -e "${G}═══════════════════════════════════════════════════════${NC}"
+echo -e "${G}  Build complete!${NC}"
+echo -e "${G}═══════════════════════════════════════════════════════${NC}"
+echo ""
+echo "  Output:  release/"
+ls -lh release/ 2>/dev/null || true
+echo ""
+echo "  The distributable includes everything needed to run."
+echo "  No Python, Node.js, or external tools needed on the target machine."
+echo ""

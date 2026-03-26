@@ -1,0 +1,34 @@
+appId: com.cesio138.app
+productName: Cesio-138
+
+directories:
+  output: ../release
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+
+extraResources:
+  - from: ../app-data
+    to: app-data
+    filter:
+      - "**/*"
+
+linux:
+  target:
+    - AppImage
+    - tar.gz
+  category: Utility
+  icon: build/icon.png
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: build/icon.ico
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+asar: true

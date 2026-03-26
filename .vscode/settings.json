@@ -1,0 +1,8 @@
+{
+  "chat.tools.terminal.autoApprove": {
+    "/^cd /home/igor/dev/pessoal/gdown && which node && node --version && which npm && npm --version$/": {
+      "approve": true,
+      "matchCommandLine": true
+    }
+  }
+}

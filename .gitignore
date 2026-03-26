@@ -1,0 +1,35 @@
+# Python
+venv/
+venv-keydive/
+__pycache__/
+*.pyc
+.env
+
+# CDM — NEVER commit this
+device.wvd
+cdm/
+
+# Downloads
+output/
+tmp/
+.keycache/
+
+# Build artifacts
+*.m4v
+*.m4a
+*.mp4
+*.mkv
+
+# Frontend / Electron
+frontend/node_modules/
+frontend/dist/
+frontend/dist-electron/
+frontend/.vite/
+
+# Build artifacts / distribution
+app-data/
+release/
+
+# PyInstaller
+tmp/
+*.spec
