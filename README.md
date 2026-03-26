@@ -1,177 +1,114 @@
 # Cesio-138
 
-Download de vídeos do Globoplay — incluindo conteúdo protegido por Widevine DRM — com interface gráfica baseada em Electron.
+Desktop app for downloading DRM-protected video content from streaming platforms. Built with Electron, React, and a Python backend.
 
-> **Uso pessoal.** Respeite os Termos de Uso do Globoplay e a legislação de direitos autorais.
-
----
-
-## Funcionalidades
-
-- **Browser embutido** — Acesse o Globoplay normalmente dentro do app e faça login com sua conta (suporte a captcha ArkoseLabs)
-- **Captura automática de sessão** — O cookie `GLBID` é extraído automaticamente, sem precisar abrir DevTools
-- **Widevine DRM** — Extrai a chave de conteúdo via sua CDM local e descriptografa com shaka-packager
-- **Fila de downloads** — Múltiplos downloads simultâneos com progresso em tempo real
-- **Metadados ricos** — Nome do programa, temporada, episódio, duração — extraídos do DOM da página
-- **Nomes inteligentes** — Arquivos salvos como `Show - S01E05 - Título do Episódio.mp4`
-- **Cache de chaves** — Evita requisições repetidas ao servidor de licença
-- **Modo CLI** — Pode ser usado sem interface gráfica via terminal
-- **Arquitetura extensível** — Novos provedores podem ser adicionados sem alterar o pipeline de download
+> **For personal use only.** Only use content you have the right to access.
 
 ---
 
-## Tecnologias
+## Features
 
-| Camada | Tecnologia |
-|---|---|
-| Frontend | Electron 33, React 18, TypeScript 5, Vite 6, Tailwind CSS 3 |
-| Backend | Python 3.11, httpx, pywidevine 1.8, lxml, protobuf |
-| IPC | Protocolo JSONL via stdin/stdout (Electron ↔ processo Python filho) |
-| DRM | pywidevine (CDM), shaka-packager (descriptografia) |
-| Download | N_m3u8DL-RE (DASH/HLS + mux) |
-| Muxing | ffmpeg / ffprobe |
-| Empacotamento | PyInstaller (backend) + electron-builder (app) |
+- Embedded browser with persistent session (auto-login, cookies)
+- Automatic detection of video pages and download triggering
+- Widevine CDM integration for DRM decryption
+- Smart filenames with show name, season/episode, and title
+- Rich download panel with status, logs, and progress
+- Native directory chooser for output folder
+- Dark theme with neon blue accent
 
----
-
-## Pré-requisitos
-
-- Node.js ≥ 18 e npm
-- Python 3.8+
-- Um arquivo `device.wvd` (Widevine CDM — veja `docs/CDM_EXTRACTION.md`)
-- Conta ativa no Globoplay com assinatura
-
----
-
-## Instalação e desenvolvimento
-
-```bash
-# 1. Clone o repositório
-git clone https://github.com/SEU_USER/cesio-138.git
-cd cesio-138
-
-# 2. Setup inicial (instala dependências do sistema, cria venv, npm install)
-bash setup.sh
-
-# 3. Coloque seu device.wvd na raiz do projeto
-cp /caminho/para/device.wvd .
-
-# 4. Rode em modo desenvolvimento (Electron + hot-reload)
-cd frontend && npm run electron:dev
-```
-
-### Modo CLI (sem interface gráfica)
-
-```bash
-source venv/bin/activate
-
-# com variáveis de ambiente
-GLOBO_EMAIL=seu@email.com GLOBO_PASSWORD=suasenha python -m backend.main "https://globoplay.globo.com/v/12345678"
-
-# ou com token direto
-GLOBO_TOKEN=seu_glbid python -m backend.main "https://globoplay.globo.com/v/12345678"
-```
-
----
-
-## Build para distribuição
-
-### Build local (plataforma atual)
-
-```bash
-# Gera AppImage (Linux) ou instalador .exe (Windows com Git Bash/MSYS2)
-./build-dist.sh
-
-# Pular o download dos binários externos (se já estiverem em app-data/bin/)
-./build-dist.sh --skip-bins
-```
-
-O script faz automaticamente:
-1. Congela o backend Python com **PyInstaller** → `app-data/bin/cesio-backend`
-2. Baixa os binários externos (N_m3u8DL-RE, shaka-packager, ffmpeg)
-3. Compila o frontend e empacota com `electron-builder`
-
-Os artefatos ficam em `release/`.
-
-### Build automático para Linux + Windows (GitHub Actions)
-
-Crie uma tag de versão para disparar o build nas duas plataformas em paralelo:
-
-```bash
-git tag v1.0.0
-git push origin main --tags
-```
-
-O workflow roda nativamente em `ubuntu-22.04` e `windows-latest`, produzindo:
-- Linux: `.AppImage` e `.tar.gz`
-- Windows: instalador NSIS `.exe` e versão portable
-
-Os artefatos são publicados automaticamente como um **Draft Release** no GitHub.
-
-Você também pode disparar manualmente em **Actions → Build & Release → Run workflow**.
-
----
-
-## Estrutura do projeto
+## Architecture
 
 ```
 cesio-138/
-├── backend/                  # Pipeline Python
-│   ├── main.py               # Entry point (CLI + modo IPC)
-│   ├── config.py             # Configuração global e resolução de binários
-│   ├── cache.py              # Cache KID:KEY em .keycache/keys.json
-│   ├── downloader.py         # Orquestração do download completo
-│   ├── drm/
-│   │   ├── pssh.py           # Extração de PSSH do manifesto MPD
-│   │   └── widevine.py       # Obtenção da chave de conteúdo Widevine
-│   └── providers/
-│       ├── base.py           # Interfaces abstratas BaseAuth / BaseVideo
-│       └── globoplay.py      # Autenticação e sessão de vídeo do Globoplay
-├── frontend/                 # Interface Electron + React
-│   ├── electron/
-│   │   ├── main.ts           # Processo principal do Electron
-│   │   ├── preload.cts       # Context bridge (exposição de IPC)
-│   │   └── python-bridge.ts  # Gerenciador do processo Python filho
-│   ├── src/
-│   │   ├── App.tsx           # Shell, layout e estado global
-│   │   ├── components/       # TitleBar, Sidebar, BrowserPanel, DownloadPanel, SettingsPanel
-│   │   └── hooks/            # usePython, useDownloads, useCookies
-│   ├── electron-builder.yml  # Configuração de empacotamento
-│   └── package.json
-├── docs/
-│   ├── CDM_EXTRACTION.md     # Como extrair o device.wvd de um Android
-│   ├── PROJECT.md            # Arquitetura e decisões de design
-│   ├── EXTENDING.md          # Como adicionar novos provedores
-│   └── REFERENCE.md          # Referência de IPC e configurações
-├── .github/workflows/
-│   └── build.yml             # CI multi-plataforma (Linux + Windows)
-├── build-dist.sh             # Script de build local
-├── setup.sh                  # Setup do ambiente de desenvolvimento
-└── requirements.txt          # Dependências Python (para PyInstaller/CI)
+├── backend/              # Python backend (pywidevine, httpx, lxml)
+│   ├── providers/        # Platform-specific download logic
+│   ├── drm/              # PSSH parsing and Widevine license handling
+│   └── main.py           # JSONL IPC server
+├── frontend/             # Electron + React + TypeScript
+│   ├── electron/         # Main process, preload, Python bridge
+│   └── src/              # React UI (components, hooks)
+├── .github/workflows/    # CI: builds for Linux and Windows
+└── build-dist.sh         # Local distribution build script
 ```
 
----
+The Electron main process spawns the Python backend as a child process and communicates via JSONL over stdin/stdout.
 
-## Variáveis de ambiente (CLI)
+## Requirements
 
-| Variável | Descrição |
-|---|---|
-| `GLOBO_EMAIL` | E-mail da conta Globoplay |
-| `GLOBO_PASSWORD` | Senha da conta Globoplay |
-| `GLOBO_TOKEN` | Cookie `GLBID` diretamente (alternativa ao login) |
+| Tool | Version |
+|------|---------|
+| Node.js | ≥ 18 |
+| Python | ≥ 3.8 |
+| npm | ≥ 9 |
 
-Na interface gráfica, a autenticação é feita pelo browser embutido — essas variáveis não são necessárias.
+External binaries (downloaded automatically during build):
+- **N_m3u8DL-RE** — DASH/HLS downloader
+- **shaka-packager** — DRM decryption
+- **ffmpeg** — muxing
 
----
+A `device.wvd` (Widevine Device file) is required for DRM content. It is **not** included in the repo.
 
-## Como obter o `device.wvd`
+## Development
 
-O arquivo `device.wvd` contém as chaves privadas de uma CDM Widevine extraída de um dispositivo Android. Veja o guia completo em [`docs/CDM_EXTRACTION.md`](docs/CDM_EXTRACTION.md).
+```bash
+# 1. Install Python deps
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 
-> O `device.wvd` **nunca** é incluído no repositório (está no `.gitignore`).
+# 2. Install frontend deps
+cd frontend && npm install
 
----
+# 3. Place your device.wvd in the project root
 
-## Adicionando novos provedores
+# 4. Start dev mode
+npm run dev       # from frontend/
+```
 
-Veja [`docs/EXTENDING.md`](docs/EXTENDING.md) para um guia passo a passo de como implementar suporte a outros serviços de streaming.
+## Distribution Build
+
+### Linux / Windows (local, from matching OS)
+
+```bash
+# Linux (bash)
+./build-dist.sh
+
+# Windows (Git Bash / MSYS2)
+./build-dist.sh
+```
+
+Produces a self-contained package in `release/`:
+- **Linux**: `Cesio-138-x.x.x.AppImage` + `cesio-138-x.x.x.tar.gz`
+- **Windows**: `Cesio-138-Setup-x.x.x.exe` + portable `.exe`
+
+### Both platforms via GitHub Actions
+
+Push a tag to trigger the CI workflow, which builds natively on both `ubuntu-22.04` and `windows-latest`:
+
+```bash
+git tag v1.0.0
+git push origin master --tags
+```
+
+Artifacts are attached to a draft GitHub Release automatically.
+
+## Configuration
+
+| File | Purpose |
+|------|---------|
+| `device.wvd` | Widevine CDM — required, not committed |
+| `backend/config.py` | Binary paths, output format, user-agent |
+| `frontend/electron-builder.yml` | Packaging targets and extra resources |
+
+Output files go to the `output/` directory (gitignored).
+
+## Gitignored (never committed)
+
+- `device.wvd`, `cdm/` — CDM keys
+- `output/`, `tmp/`, `.keycache/` — runtime artifacts
+- `app-data/`, `release/` — build outputs
+- `venv/`, `frontend/node_modules/` — dependencies
+
+## License
+
+MIT
