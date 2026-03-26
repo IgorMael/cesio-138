@@ -1,3 +1,30 @@
+export type ProviderId = 'globoplay' | 'mubi';
+
+export interface ProviderConfig {
+  id: ProviderId;
+  name: string;
+  homeUrl: string;
+  faviconUrl: string;
+  videoUrlRegex: RegExp;
+}
+
+export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
+  globoplay: {
+    id: 'globoplay',
+    name: 'Globoplay',
+    homeUrl: 'https://globoplay.globo.com',
+    faviconUrl: 'https://globoplay.globo.com/favicon.ico',
+    videoUrlRegex: /globoplay\.globo\.com\/v\/(\d+)/,
+  },
+  mubi: {
+    id: 'mubi',
+    name: 'Mubi',
+    homeUrl: 'https://mubi.com',
+    faviconUrl: 'https://mubi.com/favicon.ico',
+    videoUrlRegex: /mubi\.com\/(?:\w{2}\/)?films\/([^/?\s]+)/,
+  },
+};
+
 export interface ElectronAPI {
   python: {
     send: (command: Record<string, unknown>) => Promise<void>;
@@ -13,6 +40,7 @@ export interface ElectronAPI {
   cookies: {
     get: (partition: string, url: string) => Promise<CookieData[]>;
     getGLBID: (partition: string) => Promise<string | null>;
+    getProviderToken: (partition: string, provider: string) => Promise<string | null>;
     getAll: (partition: string) => Promise<Array<{ name: string; domain: string; value: string }>>;
   };
   shell: {

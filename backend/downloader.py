@@ -110,7 +110,10 @@ def download(
                         emit({"event": "error", "message": msg})
                     raise RuntimeError(msg)
                 _log("[*] Requesting Widevine keys...", emit)
-                keys = get_widevine_keys(pssh, license_url, WVD_PATH)
+                license_headers = None
+                if hasattr(video, 'get_license_headers'):
+                    license_headers = video.get_license_headers()
+                keys = get_widevine_keys(pssh, license_url, WVD_PATH, license_headers=license_headers)
                 if not keys:
                     msg = "No content keys returned from license server"
                     if emit:
@@ -137,10 +140,12 @@ def download(
         "--select-video", "best",
         "--select-audio", "best",
         "--mux-after-done", f"format={out_fmt}",
-        "--header", f"Authorization: Bearer {auth.token}",
         "--decryption-engine", "SHAKA_PACKAGER",
         "--decryption-binary-path", SHAKA_PACKAGER,
     ]
+
+    # Provider-specific download headers (e.g., Globoplay needs Bearer token, Mubi uses signed URLs)
+    cmd += auth.get_download_headers()
 
     if include_subs:
         cmd += ["--select-subtitle", "all"]

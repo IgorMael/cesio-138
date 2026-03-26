@@ -108,6 +108,9 @@ class GloboAuth(BaseAuth):
             "Referer": "https://globoplay.globo.com/",
         }
 
+    def get_download_headers(self) -> list:
+        return ["--header", f"Authorization: Bearer {self.glbid}"]
+
 
 class GloboplayVideo(BaseVideo):
     """Fetches video session and exposes MPD URL, license URL, title, and rich metadata."""

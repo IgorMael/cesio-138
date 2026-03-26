@@ -1,24 +1,53 @@
+import type { ProviderId } from '../types';
+import { PROVIDERS } from '../types';
+
 interface SidebarProps {
   activeView: string;
   onViewChange: (view: 'browse' | 'downloads' | 'settings') => void;
-  isLoggedIn: boolean;
+  activeProvider: ProviderId;
+  onProviderChange: (provider: ProviderId) => void;
+  isProviderLoggedIn: (provider: ProviderId) => boolean;
   activeDownloads: number;
   onToggleDownloads: () => void;
 }
 
+const PROVIDER_ORDER: ProviderId[] = ['globoplay', 'mubi'];
+
 export function Sidebar({
   activeView,
   onViewChange,
-  isLoggedIn,
+  activeProvider,
+  onProviderChange,
+  isProviderLoggedIn,
   activeDownloads,
   onToggleDownloads,
 }: SidebarProps) {
   return (
     <div className="w-16 bg-surface-100 border-r border-surface-200 flex flex-col items-center py-4 gap-2">
-      {/* Service logo area */}
-      <div className="w-10 h-10 rounded-lg bg-surface-200 flex items-center justify-center mb-4 overflow-hidden" title="Globoplay">
-        <img src="https://globoplay.globo.com/favicon.ico" alt="Globoplay" className="w-6 h-6" />
-      </div>
+      {/* Service icons — Discord-style */}
+      {PROVIDER_ORDER.map((id) => {
+        const p = PROVIDERS[id];
+        const isActive = activeProvider === id && activeView === 'browse';
+        return (
+          <button
+            key={id}
+            onClick={() => {
+              onProviderChange(id);
+              onViewChange('browse');
+            }}
+            title={p.name}
+            className={`w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden transition-all duration-150 ${
+              isActive
+                ? 'ring-2 ring-accent/50 bg-surface-200'
+                : 'bg-surface-200 hover:bg-surface-300 opacity-60 hover:opacity-100'
+            }`}
+          >
+            <img src={p.faviconUrl} alt={p.name} className="w-6 h-6" />
+          </button>
+        );
+      })}
+
+      <div className="w-8 h-px bg-surface-300 my-1" />
 
       {/* Browse */}
       <NavButton
@@ -62,12 +91,12 @@ export function Sidebar({
       {/* Spacer */}
       <div className="flex-1" />
 
-      {/* Auth status */}
+      {/* Auth status — shows active provider's login state */}
       <div
         className="w-10 h-10 rounded-lg flex items-center justify-center mb-2"
-        title={isLoggedIn ? 'Logged in to Globoplay' : 'Not logged in'}
+        title={isProviderLoggedIn(activeProvider) ? `Logged in to ${PROVIDERS[activeProvider].name}` : `Not logged in to ${PROVIDERS[activeProvider].name}`}
       >
-        <div className={`w-3 h-3 rounded-full ${isLoggedIn ? 'bg-accent' : 'bg-surface-300'}`} />
+        <div className={`w-3 h-3 rounded-full ${isProviderLoggedIn(activeProvider) ? 'bg-accent' : 'bg-surface-300'}`} />
       </div>
 
       {/* Settings */}

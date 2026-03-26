@@ -34,17 +34,18 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
         <section className="space-y-3">
           <h2 className="text-sm font-medium text-text-primary">Authentication</h2>
           <p className="text-xs text-text-muted">
-            Login through the embedded browser for automatic cookie capture, or paste your GLBID token manually below.
+            Login through the embedded browser for automatic cookie capture, or paste a token manually below.
+            For Globoplay, use your GLBID cookie. For Mubi, use your login token.
           </p>
           <div>
             <label className="block text-xs text-text-secondary mb-1">
-              Manual GLBID Token (fallback)
+              Manual Token (fallback)
             </label>
             <input
               type="text"
               value={settings.manualToken}
               onChange={(e) => update('manualToken', e.target.value)}
-              placeholder="Paste GLBID cookie value here..."
+              placeholder="Paste GLBID or Mubi token here..."
               className="w-full h-9 px-3 rounded-lg bg-surface-200 text-text-primary text-sm outline-none focus:ring-1 focus:ring-accent/50 placeholder-text-muted border border-surface-300"
             />
           </div>
@@ -116,7 +117,10 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
         {/* About */}
         <section className="space-y-2 pt-4 border-t border-surface-200">
           <p className="text-xs text-text-muted">
-            Cesio-138 v1.0.0 — Globoplay Video Downloader
+            Cesio-138 v1.0.0 — Streaming Video Downloader
+          </p>
+          <p className="text-xs text-text-muted">
+            Supported: Globoplay, Mubi
           </p>
           <p className="text-xs text-text-muted">
             Requires: N_m3u8DL-RE, shaka-packager, ffmpeg

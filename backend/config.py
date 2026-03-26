@@ -68,4 +68,5 @@ USER_AGENT = (
 
 PROVIDER_PATTERNS = {
     "globoplay": re.compile(r"globoplay\.globo\.com/v/(\d+)"),
+    "mubi": re.compile(r"mubi\.com/(?:\w{2}/)?films/([^/\s?]+)"),
 }

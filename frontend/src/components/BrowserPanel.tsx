@@ -1,24 +1,142 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { debug } from '../debug';
-import type { VideoMetadata } from '../types';
+import type { ProviderId, VideoMetadata } from '../types';
+import { PROVIDERS } from '../types';
 
 interface BrowserPanelProps {
   partition: string;
+  activeProvider: ProviderId;
   onDownload: (url: string, metadata?: VideoMetadata) => void;
   hasToken: boolean;
   onNavigate?: () => void;
 }
 
-const GLOBOPLAY_HOME = 'https://globoplay.globo.com';
-const VIDEO_URL_RE = /globoplay\.globo\.com\/v\/(\d+)/;
+// Metadata scraper for Globoplay pages
+async function scrapeGloboplayMetadata(wv: HTMLWebViewElement & { executeJavaScript: (code: string) => Promise<unknown> }): Promise<VideoMetadata | undefined> {
+  try {
+    const result = await wv.executeJavaScript(`
+      (function() {
+        var s = document.querySelector('section[aria-labelledby="video-info-title"]');
+        if (!s) return null;
+        var headline = (s.querySelector('.video-info__title-headline') || {}).textContent || '';
+        var subtitle = (s.querySelector('.video-info__headline') || {}).textContent || '';
+        var duration = (s.querySelector('.video-info__duration') || {}).textContent || '';
+        var year = (s.querySelector('.video-info__release-year') || {}).textContent || '';
+        var desc = (s.querySelector('.video-info__description') || {}).textContent || '';
+        var genres = (s.querySelector('.video-info__genres span') || {}).textContent || '';
+        return { headline: headline.trim(), subtitle: subtitle.trim(), duration: duration.trim(), year: year.trim(), description: desc.trim(), genres: genres.trim() };
+      })()
+    `);
+    if (!result || typeof result !== 'object') return undefined;
+    const r = result as Record<string, string>;
+    debug.log('browser', 'Scraped Globoplay metadata:', r);
 
-export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: BrowserPanelProps) {
+    const meta: VideoMetadata = {
+      show_name: r.headline || null,
+      episode_title: r.subtitle || null,
+      duration: r.duration || null,
+      year: r.year || null,
+      description: r.description || null,
+      genres: r.genres || null,
+    };
+
+    const seMatch = r.subtitle?.match(/T(\d+)\s*E(\d+)/i)
+      || r.subtitle?.match(/Temporada\s*(\d+).*?Ep(?:is[oó]dio)?\s*(\d+)/i);
+    if (seMatch) {
+      meta.season_number = seMatch[1];
+      meta.episode_number = seMatch[2];
+    }
+
+    return meta;
+  } catch (e) {
+    debug.log('browser', 'Failed to scrape Globoplay metadata:', e);
+    return undefined;
+  }
+}
+
+// Metadata scraper for Mubi pages
+async function scrapeMubiMetadata(wv: HTMLWebViewElement & { executeJavaScript: (code: string) => Promise<unknown> }): Promise<VideoMetadata | undefined> {
+  try {
+    const result = await wv.executeJavaScript(`
+      (function() {
+        var title = '';
+        var year = '';
+        var duration = '';
+        var description = '';
+        var director = '';
+
+        // Title from h1 or og:title
+        var h1 = document.querySelector('h1');
+        if (h1) title = h1.textContent.trim();
+        if (!title) {
+          var og = document.querySelector('meta[property="og:title"]');
+          if (og) title = og.content || '';
+        }
+
+        // Year and duration from the film info area
+        var metas = document.querySelectorAll('[class*="film-show"] span, [class*="FilmInfo"] span, [class*="film-meta"] span');
+        for (var i = 0; i < metas.length; i++) {
+          var txt = metas[i].textContent.trim();
+          if (/^\\d{4}$/.test(txt)) year = txt;
+          if (/\\d+\\s*min/.test(txt)) duration = txt;
+        }
+
+        // Description from og:description or first film synopsis element
+        var ogDesc = document.querySelector('meta[property="og:description"]');
+        if (ogDesc) description = ogDesc.content || '';
+
+        // Director
+        var dirEl = document.querySelector('[class*="director"] a, [class*="Director"] a');
+        if (dirEl) director = dirEl.textContent.trim();
+
+        return { title: title, year: year, duration: duration, description: description, director: director };
+      })()
+    `);
+    if (!result || typeof result !== 'object') return undefined;
+    const r = result as Record<string, string>;
+    debug.log('browser', 'Scraped Mubi metadata:', r);
+
+    const durMatch = r.duration?.match(/(\d+)\s*min/);
+    const durSec = durMatch ? String(parseInt(durMatch[1]) * 60) : null;
+
+    return {
+      title: r.title || null,
+      show_name: null,
+      episode_title: null,
+      duration: durSec,
+      year: r.year || null,
+      description: r.description || null,
+      genres: null,
+    };
+  } catch (e) {
+    debug.log('browser', 'Failed to scrape Mubi metadata:', e);
+    return undefined;
+  }
+}
+
+export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, onNavigate }: BrowserPanelProps) {
   const webviewRef = useRef<HTMLWebViewElement>(null);
-  const [inputUrl, setInputUrl] = useState(GLOBOPLAY_HOME);
+  const providerConfig = PROVIDERS[activeProvider];
+  const [inputUrl, setInputUrl] = useState(providerConfig.homeUrl);
   const [canGoBack, setCanGoBack] = useState(false);
   const [canGoForward, setCanGoForward] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [detectedVideoUrl, setDetectedVideoUrl] = useState<string | null>(null);
+  const prevProviderRef = useRef<ProviderId>(activeProvider);
+
+  // When provider changes, navigate to the new provider's home
+  useEffect(() => {
+    if (prevProviderRef.current !== activeProvider) {
+      prevProviderRef.current = activeProvider;
+      const wv = webviewRef.current;
+      if (wv) {
+        const config = PROVIDERS[activeProvider];
+        wv.loadURL(config.homeUrl);
+        setInputUrl(config.homeUrl);
+        setDetectedVideoUrl(null);
+      }
+    }
+  }, [activeProvider]);
 
   useEffect(() => {
     const wv = webviewRef.current;
@@ -33,16 +151,21 @@ export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: Br
       } catch {
         // webview not ready
       }
-      // Check cookies after every page load (catches already-logged-in and post-login)
       onNavigate?.();
     };
     const onUrlChange = (e: { url: string }) => {
       setInputUrl(e.url);
-      const match = VIDEO_URL_RE.exec(e.url);
-      if (match) {
-        debug.log('browser', `Video detected: ${e.url}`);
+      // Check against all providers' regex to detect videos
+      let matched = false;
+      for (const p of Object.values(PROVIDERS)) {
+        if (p.videoUrlRegex.test(e.url)) {
+          debug.log('browser', `${p.name} video detected: ${e.url}`);
+          setDetectedVideoUrl(e.url);
+          matched = true;
+          break;
+        }
       }
-      setDetectedVideoUrl(match ? e.url : null);
+      if (!matched) setDetectedVideoUrl(null);
     };
 
     wv.addEventListener('did-start-loading', onNavStart);
@@ -81,48 +204,17 @@ export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: Br
   const scrapeMetadata = useCallback(async (): Promise<VideoMetadata | undefined> => {
     const wv = webviewRef.current as HTMLWebViewElement & { executeJavaScript: (code: string) => Promise<unknown> };
     if (!wv?.executeJavaScript) return undefined;
-    try {
-      const result = await wv.executeJavaScript(`
-        (function() {
-          var s = document.querySelector('section[aria-labelledby="video-info-title"]');
-          if (!s) return null;
-          var headline = (s.querySelector('.video-info__title-headline') || {}).textContent || '';
-          var subtitle = (s.querySelector('.video-info__headline') || {}).textContent || '';
-          var duration = (s.querySelector('.video-info__duration') || {}).textContent || '';
-          var year = (s.querySelector('.video-info__release-year') || {}).textContent || '';
-          var desc = (s.querySelector('.video-info__description') || {}).textContent || '';
-          var genres = (s.querySelector('.video-info__genres span') || {}).textContent || '';
-          return { headline: headline.trim(), subtitle: subtitle.trim(), duration: duration.trim(), year: year.trim(), description: desc.trim(), genres: genres.trim() };
-        })()
-      `);
-      if (!result || typeof result !== 'object') return undefined;
-      const r = result as Record<string, string>;
-      debug.log('browser', 'Scraped metadata from webview:', r);
 
-      // Parse "Capítulo de 25/03/2026" or "T1 E5 - Title" patterns from subtitle
-      const meta: VideoMetadata = {
-        show_name: r.headline || null,
-        episode_title: r.subtitle || null,
-        duration: r.duration || null,
-        year: r.year || null,
-        description: r.description || null,
-        genres: r.genres || null,
-      };
-
-      // Try to extract season/episode from subtitle like "T1 E5" or "Temporada 1, Ep 5"
-      const seMatch = r.subtitle?.match(/T(\d+)\s*E(\d+)/i)
-        || r.subtitle?.match(/Temporada\s*(\d+).*?Ep(?:is[oó]dio)?\s*(\d+)/i);
-      if (seMatch) {
-        meta.season_number = seMatch[1];
-        meta.episode_number = seMatch[2];
-      }
-
-      return meta;
-    } catch (e) {
-      debug.log('browser', 'Failed to scrape metadata:', e);
-      return undefined;
+    // Detect which provider the current URL belongs to
+    const currentUrl = inputUrl;
+    if (PROVIDERS.globoplay.videoUrlRegex.test(currentUrl)) {
+      return scrapeGloboplayMetadata(wv);
     }
-  }, []);
+    if (PROVIDERS.mubi.videoUrlRegex.test(currentUrl)) {
+      return scrapeMubiMetadata(wv);
+    }
+    return undefined;
+  }, [inputUrl]);
 
   const handleDownloadClick = async () => {
     if (detectedVideoUrl) {
@@ -130,6 +222,14 @@ export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: Br
       onDownload(detectedVideoUrl, metadata);
     }
   };
+
+  const providerName = (() => {
+    if (!detectedVideoUrl) return activeProvider;
+    for (const p of Object.values(PROVIDERS)) {
+      if (p.videoUrlRegex.test(detectedVideoUrl)) return p.id;
+    }
+    return activeProvider;
+  })();
 
   return (
     <div className="flex-1 flex flex-col bg-surface overflow-hidden">
@@ -203,7 +303,7 @@ export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: Br
       <div className="flex-1 relative">
         <webview
           ref={webviewRef}
-          src={GLOBOPLAY_HOME}
+          src={providerConfig.homeUrl}
           partition={partition}
           useragent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
           style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
@@ -221,7 +321,7 @@ export function BrowserPanel({ partition, onDownload, hasToken, onNavigate }: Br
                   ? 'bg-accent text-surface hover:bg-accent-hover hover:scale-105 active:scale-95'
                   : 'bg-surface-300 text-text-muted cursor-not-allowed'
               }`}
-              title={hasToken ? 'Download this video' : 'Login to Globoplay first'}
+              title={hasToken ? 'Download this video' : `Login to ${PROVIDERS[providerName].name} first`}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

@@ -26,6 +26,12 @@ class BaseAuth(ABC):
     def token(self) -> Optional[str]:
         """Current session token."""
 
+    def get_download_headers(self) -> list:
+        """Return a list of ['--header', 'Name: Value'] args for N_m3u8DL-RE.
+        Override in subclasses for provider-specific CDN auth.
+        """
+        return []
+
 
 class BaseVideo(ABC):
     """Video metadata interface for a streaming provider."""
@@ -49,6 +55,10 @@ class BaseVideo(ABC):
         Expected keys: title, show_name, season_number, episode_number,
         episode_title, duration, description, year.
         """
+
+    def get_license_headers(self) -> Optional[Dict[str, str]]:
+        """Return custom headers for Widevine license requests, or None for defaults."""
+        return None
 
     def get_filename(self) -> str:
         """Build a descriptive filename from metadata."""

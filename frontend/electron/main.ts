@@ -124,6 +124,45 @@ ipcMain.handle('cookies:getGLBID', async (_event, partitionName: string) => {
   }
 });
 
+// Get auth token for a specific provider
+ipcMain.handle('cookies:getProviderToken', async (_event, partitionName: string, provider: string) => {
+  try {
+    const ses = session.fromPartition(partitionName);
+
+    if (provider === 'globoplay') {
+      const urls = [
+        'https://globoplay.globo.com',
+        'https://login.globo.com',
+        'https://globo.com',
+      ];
+      for (const url of urls) {
+        const cookies = await ses.cookies.get({ url, name: 'GLBID' });
+        if (cookies.length > 0) return cookies[0].value;
+      }
+      const allCookies = await ses.cookies.get({});
+      const glbid = allCookies.find((c) => c.name === 'GLBID');
+      if (glbid) return glbid.value;
+    }
+
+    if (provider === 'mubi') {
+      // Mubi uses 'lt' (login token) cookie for API auth
+      const urls = ['https://mubi.com', 'https://api.mubi.com'];
+      for (const url of urls) {
+        const cookies = await ses.cookies.get({ url, name: 'lt' });
+        if (cookies.length > 0) return cookies[0].value;
+      }
+      // Fallback: search all cookies
+      const allCookies = await ses.cookies.get({});
+      const lt = allCookies.find((c) => c.name === 'lt');
+      if (lt) return lt.value;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+});
+
 // Debug: list all cookies in a partition
 ipcMain.handle('cookies:getAll', async (_event, partitionName: string) => {
   try {

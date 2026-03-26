@@ -7,7 +7,8 @@ import { Sidebar } from './components/Sidebar'
 import { BrowserPanel } from './components/BrowserPanel'
 import { DownloadPanel } from './components/DownloadPanel'
 import { SettingsPanel } from './components/SettingsPanel'
-import type { AppSettings, VideoMetadata } from './types'
+import type { AppSettings, ProviderId, VideoMetadata } from './types'
+import { PROVIDERS } from './types'
 
 type View = 'browse' | 'downloads' | 'settings';
 
@@ -21,15 +22,25 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 export default function App() {
   const [activeView, setActiveView] = useState<View>('browse');
+  const [activeProvider, setActiveProvider] = useState<ProviderId>('globoplay');
   const [showDownloads, setShowDownloads] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
   const { send: pythonSend, subscribe: pythonSubscribe } = usePython();
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
-  const { glbid, isLoggedIn, partition, refreshCookies } = useCookies();
+  const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
 
   const handleDownload = (url: string, metadata?: VideoMetadata) => {
-    const token = settings.manualToken || glbid || '';
+    // Detect which provider owns this URL
+    let provider: ProviderId = activeProvider;
+    for (const p of Object.values(PROVIDERS)) {
+      if (p.videoUrlRegex.test(url)) {
+        provider = p.id;
+        break;
+      }
+    }
+
+    const token = settings.manualToken || getTokenForProvider(provider) || glbid || '';
     if (!token) return;
     startDownload(url, token, {
       outputDir: settings.outputDir,
@@ -42,6 +53,8 @@ export default function App() {
     (d) => d.status !== 'done' && d.status !== 'error'
   ).length;
 
+  const hasToken = !!(settings.manualToken || getTokenForProvider(activeProvider) || glbid);
+
   return (
     <div className="h-screen flex flex-col bg-surface overflow-hidden">
       <TitleBar />
@@ -50,7 +63,9 @@ export default function App() {
         <Sidebar
           activeView={activeView}
           onViewChange={setActiveView}
-          isLoggedIn={isLoggedIn}
+          activeProvider={activeProvider}
+          onProviderChange={setActiveProvider}
+          isProviderLoggedIn={isProviderLoggedIn}
           activeDownloads={activeDownloads}
           onToggleDownloads={() => setShowDownloads(!showDownloads)}
         />
@@ -60,8 +75,9 @@ export default function App() {
           <div className={`flex-1 flex ${activeView === 'browse' ? '' : 'hidden'}`}>
             <BrowserPanel
               partition={partition}
+              activeProvider={activeProvider}
               onDownload={handleDownload}
-              hasToken={!!(settings.manualToken || glbid)}
+              hasToken={hasToken}
               onNavigate={refreshCookies}
             />
           </div>

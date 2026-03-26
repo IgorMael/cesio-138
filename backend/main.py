@@ -19,6 +19,7 @@ from typing import Optional
 from backend.config import PROVIDER_PATTERNS
 from backend.downloader import download
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
+from backend.providers.mubi import MubiAuth, MubiVideo
 
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ def detect_provider(url: str) -> Optional[str]:
 # ─── Provider Factory ────────────────────────────────────────────────────────
 
 
-def create_auth(provider: str, token: str = "", email: str = "", password: str = "") -> GloboAuth:
+def create_auth(provider: str, token: str = "", email: str = "", password: str = ""):
     if provider == "globoplay":
         auth = GloboAuth(email, password)
         if token:
@@ -43,12 +44,19 @@ def create_auth(provider: str, token: str = "", email: str = "", password: str =
         else:
             auth.login()
         return auth
+    if provider == "mubi":
+        auth = MubiAuth(token)
+        if not token:
+            auth.login()  # will raise if no token
+        return auth
     raise ValueError(f"Unknown provider: {provider}")
 
 
 def create_video(provider: str, url: str, auth):
     if provider == "globoplay":
         return GloboplayVideo(url, auth)
+    if provider == "mubi":
+        return MubiVideo(url, auth)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -56,7 +64,7 @@ def create_video(provider: str, url: str, auth):
 
 
 def run_cli(video_url: str):
-    token = os.environ.get("GLOBO_TOKEN", "")
+    token = os.environ.get("GLOBO_TOKEN", "") or os.environ.get("MUBI_TOKEN", "")
     email = os.environ.get("GLOBO_EMAIL", "")
     password = os.environ.get("GLOBO_PASSWORD", "")
 
@@ -66,6 +74,12 @@ def run_cli(video_url: str):
         sys.exit(1)
 
     print(f"[+] Detected provider: {provider}")
+
+    # Use provider-specific token env var
+    if provider == "mubi":
+        token = os.environ.get("MUBI_TOKEN", "") or token
+    elif provider == "globoplay":
+        token = os.environ.get("GLOBO_TOKEN", "") or token
 
     auth = create_auth(provider, token=token, email=email, password=password)
     if token:
