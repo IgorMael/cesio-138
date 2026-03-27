@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow: BrowserWindow | null = null;
 let pythonBridge: PythonBridge | null = null;
+let filmiccaToken: string | null = null;
 
 const isDev = !app.isPackaged;
 
@@ -192,6 +193,11 @@ ipcMain.handle('cookies:getProviderToken', async (_event, partitionName: string,
       if (lt) return lt.value;
     }
 
+    if (provider === 'filmicca') {
+      // Filmicca uses JWT from Magine API, captured via webRequest interception
+      return filmiccaToken;
+    }
+
     return null;
   } catch {
     return null;
@@ -304,6 +310,18 @@ function setupWebviewSession() {
     const allowed = ['media', 'fullscreen', 'pointerLock', 'clipboard-read', 'clipboard-sanitized-write'];
     callback(allowed.includes(permission));
   });
+
+  // Intercept Filmicca/Magine API requests to capture the JWT auth token
+  ses.webRequest.onBeforeSendHeaders(
+    { urls: ['https://client-api.magine.com/*'] },
+    (details, callback) => {
+      const auth = details.requestHeaders['Authorization'] || details.requestHeaders['authorization'];
+      if (auth && typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 50) {
+        filmiccaToken = auth.slice(7);
+      }
+      callback({ requestHeaders: details.requestHeaders });
+    },
+  );
 }
 
 // ─── App Lifecycle ───────────────────────────────────────────────────────────

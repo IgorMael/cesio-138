@@ -1,4 +1,4 @@
-export type ProviderId = 'globoplay' | 'mubi';
+export type ProviderId = 'globoplay' | 'mubi' | 'filmicca';
 
 export interface ProviderConfig {
   id: ProviderId;
@@ -22,6 +22,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     homeUrl: 'https://mubi.com',
     faviconUrl: 'https://mubi.com/favicon.ico',
     videoUrlRegex: /mubi\.com\/(?:\w{2}\/)?films\/([^/?\s]+)/,
+  },
+  filmicca: {
+    id: 'filmicca',
+    name: 'Filmicca',
+    homeUrl: 'https://assista.filmicca.com.br',
+    faviconUrl: 'https://assista.filmicca.com.br/favicon.ico',
+    videoUrlRegex: /filmicca\.com\.br\/watch\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
   },
 };
 

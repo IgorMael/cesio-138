@@ -20,6 +20,7 @@ from backend.config import PROVIDER_PATTERNS, INCLUDE_SUBS, MULTI_THREAD
 from backend.downloader import download
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
+from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
 
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -49,6 +50,11 @@ def create_auth(provider: str, token: str = "", email: str = "", password: str =
         if not token:
             auth.login()  # will raise if no token
         return auth
+    if provider == "filmicca":
+        auth = FilmiccaAuth(token=token, email=email, password=password)
+        if not token:
+            auth.login()
+        return auth
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -57,6 +63,8 @@ def create_video(provider: str, url: str, auth):
         return GloboplayVideo(url, auth)
     if provider == "mubi":
         return MubiVideo(url, auth)
+    if provider == "filmicca":
+        return FilmiccaVideo(url, auth)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -80,6 +88,8 @@ def run_cli(video_url: str):
         token = os.environ.get("MUBI_TOKEN", "") or token
     elif provider == "globoplay":
         token = os.environ.get("GLOBO_TOKEN", "") or token
+    elif provider == "filmicca":
+        token = os.environ.get("FILMICCA_TOKEN", "") or token
 
     auth = create_auth(provider, token=token, email=email, password=password)
     if token:
