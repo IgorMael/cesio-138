@@ -8,11 +8,13 @@ import { fileURLToPath } from 'url';
 export class PythonBridge extends EventEmitter {
   private process: ChildProcess | null = null;
   private projectRoot: string;
+  private dataDir: string;
   private rl: readline.Interface | null = null;
 
-  constructor(projectRoot: string) {
+  constructor(projectRoot: string, dataDir: string) {
     super();
     this.projectRoot = projectRoot;
+    this.dataDir = dataDir;
   }
 
   private findPython(): string {
@@ -50,7 +52,7 @@ export class PythonBridge extends EventEmitter {
     this.process = spawn(pythonPath, args, {
       cwd: this.projectRoot,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env },
+      env: { ...process.env, CESIO_DATA_DIR: this.dataDir },
     });
 
     if (!this.process.stdout || !this.process.stdin) {

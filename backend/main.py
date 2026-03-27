@@ -16,7 +16,7 @@ import sys
 import threading
 from typing import Optional
 
-from backend.config import PROVIDER_PATTERNS
+from backend.config import PROVIDER_PATTERNS, INCLUDE_SUBS, MULTI_THREAD
 from backend.downloader import download
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
@@ -136,6 +136,8 @@ def ipc_handle(command: dict):
         provider = command.get("provider") or detect_provider(url)
         output_dir = command.get("output_dir", "")
         output_format = command.get("output_format", "")
+        include_subs = command.get("include_subs", INCLUDE_SUBS)
+        multi_thread = command.get("multi_thread", MULTI_THREAD)
         download_id = command.get("id", "")
         frontend_metadata = command.get("metadata")
 
@@ -157,6 +159,8 @@ def ipc_handle(command: dict):
                 video,
                 output_dir=output_dir,
                 output_format=output_format,
+                include_subs=include_subs,
+                multi_thread=multi_thread,
                 emit=emit,
             )
         except Exception as e:

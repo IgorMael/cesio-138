@@ -2,12 +2,14 @@
 Download pipeline — orchestrates auth, DRM key retrieval, and N_m3u8DL-RE.
 """
 
+import shutil
 import subprocess
 import sys
 import json
+from pathlib import Path
 from typing import Callable, Optional
 
-from backend.cache import load_key_cache, save_key_cache
+from backend.cache import clean_filename, clean_dirname, load_key_cache, save_key_cache
 from backend.config import (
     N_M3U8DL_RE,
     OUTPUT_DIR,
@@ -21,6 +23,9 @@ from backend.config import (
 from backend.drm.pssh import extract_pssh_from_mpd
 from backend.drm.widevine import get_widevine_keys
 from backend.providers.base import BaseAuth, BaseVideo
+
+# Subtitle file extensions
+_SUB_EXTS = {'.srt', '.vtt', '.ass', '.ssa', '.sub', '.ttml', '.dfxp'}
 
 
 def _log(msg: str, emit: Optional[Callable] = None):
@@ -56,7 +61,6 @@ def download(
     out_dir = output_dir or str(OUTPUT_DIR)
     out_fmt = output_format or OUTPUT_FORMAT
 
-    from pathlib import Path
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     TMP_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -127,7 +131,64 @@ def download(
         if emit:
             emit({"event": "progress", "stage": "drm_keys", "percent": 100})
 
-    # 3. Build and run N_m3u8DL-RE
+    # 3. Determine content type (series vs standalone)
+    is_series = bool(
+        metadata.get('show_name')
+        and (metadata.get('season_number') or metadata.get('episode_number'))
+    )
+
+    # 4. Download standalone subtitle files (fast sub-only pass, before main download)
+    sub_files: list = []
+    sub_tmp_dir = TMP_DIR / f"subs_{filename}"
+    if include_subs:
+        _log("[*] Downloading subtitle files...", emit)
+        sub_tmp_dir.mkdir(parents=True, exist_ok=True)
+
+        sub_cmd = [
+            N_M3U8DL_RE, mpd_url,
+            "--save-name", filename,
+            "--save-dir", str(sub_tmp_dir),
+            "--tmp-dir", str(TMP_DIR),
+            "--sub-only",
+            "--decryption-engine", "SHAKA_PACKAGER",
+            "--decryption-binary-path", SHAKA_PACKAGER,
+        ]
+        sub_cmd += auth.get_download_headers()
+        if multi_thread:
+            sub_cmd += ["-mt"]
+        sub_cmd += key_args
+
+        try:
+            subprocess.run(sub_cmd, capture_output=True, text=True, timeout=120)
+            for f in sub_tmp_dir.iterdir():
+                if f.is_file() and f.suffix.lower() in _SUB_EXTS:
+                    sub_files.append(f)
+            if sub_files:
+                _log(f"[+] Found {len(sub_files)} subtitle file(s)", emit)
+            else:
+                _log("[*] No subtitle files available", emit)
+        except subprocess.TimeoutExpired:
+            _log("[!] Subtitle download timed out", emit)
+        except Exception as e:
+            _log(f"[!] Subtitle download failed: {e}", emit)
+
+    # 5. Determine final output directory
+    #    - Series: {out_dir}/{show_name}/Season {NN}/
+    #    - Movie with subs: {out_dir}/{title}/
+    #    - Single video without subs: {out_dir}/ (flat, current behavior)
+    if is_series:
+        show_name = clean_dirname(metadata['show_name'])
+        season = (metadata.get('season_number') or '01').zfill(2)
+        final_dir = str(Path(out_dir) / show_name / f"Season {season}")
+    elif sub_files:
+        video_title = clean_dirname(metadata.get('title') or title or filename)
+        final_dir = str(Path(out_dir) / video_title)
+    else:
+        final_dir = out_dir
+
+    Path(final_dir).mkdir(parents=True, exist_ok=True)
+
+    # 6. Build and run N_m3u8DL-RE
     if emit:
         emit({"event": "progress", "stage": "downloading", "percent": 0})
 
@@ -135,7 +196,7 @@ def download(
         N_M3U8DL_RE,
         mpd_url,
         "--save-name", filename,
-        "--save-dir", out_dir,
+        "--save-dir", final_dir,
         "--tmp-dir", str(TMP_DIR),
         "--select-video", "best",
         "--select-audio", "best",
@@ -179,7 +240,16 @@ def download(
             emit({"event": "error", "message": msg})
         raise RuntimeError(msg)
 
-    output_path = f"{out_dir}/{filename}.{out_fmt}"
+    # 7. Move subtitle files to final directory and clean up
+    for sf in sub_files:
+        dest = Path(final_dir) / sf.name
+        try:
+            shutil.move(str(sf), str(dest))
+        except Exception:
+            pass  # File might already exist
+    shutil.rmtree(str(sub_tmp_dir), ignore_errors=True)
+
+    output_path = f"{final_dir}/{filename}.{out_fmt}"
     _log(f"[+] Done! Saved to: {output_path}", emit)
 
     if emit:

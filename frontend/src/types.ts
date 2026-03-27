@@ -52,6 +52,10 @@ export interface ElectronAPI {
   app: {
     getDownloadsPath: () => Promise<string>;
   };
+  settings: {
+    load: () => Promise<AppSettings>;
+    save: (settings: AppSettings) => Promise<void>;
+  };
   wvd: {
     check: () => Promise<boolean>;
     import: () => Promise<{ success: boolean; error?: string }>;

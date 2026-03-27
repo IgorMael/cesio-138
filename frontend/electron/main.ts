@@ -12,6 +12,39 @@ let pythonBridge: PythonBridge | null = null;
 
 const isDev = !app.isPackaged;
 
+// ─── Settings Persistence ────────────────────────────────────────────────────
+
+const SETTINGS_DEFAULTS = {
+  outputDir: '',
+  outputFormat: 'mp4',
+  includeSubs: true,
+  multiThread: true,
+  manualToken: '',
+};
+
+function getSettingsPath(): string {
+  return path.join(app.getPath('userData'), 'settings.json');
+}
+
+function loadSettings(): Record<string, unknown> {
+  try {
+    const data = fs.readFileSync(getSettingsPath(), 'utf-8');
+    return { ...SETTINGS_DEFAULTS, ...JSON.parse(data) };
+  } catch {
+    return { ...SETTINGS_DEFAULTS };
+  }
+}
+
+function saveSettings(settings: Record<string, unknown>): void {
+  const settingsPath = getSettingsPath();
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
+  fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+}
+
+function getDataDir(): string {
+  return app.getPath('userData');
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1400,
@@ -52,7 +85,8 @@ function getProjectRoot(): string {
 
 function startPythonBridge() {
   const projectRoot = getProjectRoot();
-  pythonBridge = new PythonBridge(projectRoot);
+  const dataDir = getDataDir();
+  pythonBridge = new PythonBridge(projectRoot, dataDir);
 
   pythonBridge.on('event', (data: Record<string, unknown>) => {
     mainWindow?.webContents.send('python:event', data);
@@ -199,11 +233,15 @@ ipcMain.handle('app:getDownloadsPath', () => {
   return app.getPath('downloads');
 });
 
+ipcMain.handle('settings:load', () => loadSettings());
+ipcMain.handle('settings:save', (_event, settings: Record<string, unknown>) => {
+  saveSettings(settings);
+});
+
 // ─── Device WVD Management ───────────────────────────────────────────────────
 
 function getWvdPath(): string {
-  const projectRoot = getProjectRoot();
-  return path.join(projectRoot, 'device.wvd');
+  return path.join(getDataDir(), 'device.wvd');
 }
 
 ipcMain.handle('wvd:check', () => {

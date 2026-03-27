@@ -69,7 +69,7 @@ export function useDownloads(
   }, [pythonSubscribe]);
 
   const startDownload = useCallback(
-    (url: string, token: string, settings?: { outputDir?: string; outputFormat?: string }, metadata?: VideoMetadata) => {
+    (url: string, token: string, settings?: { outputDir?: string; outputFormat?: string; includeSubs?: boolean; multiThread?: boolean }, metadata?: VideoMetadata) => {
       const id = `dl_${++downloadCounter}_${Date.now()}`;
       const newDownload: Download = {
         id,
@@ -95,6 +95,8 @@ export function useDownloads(
         token,
         output_dir: settings?.outputDir || '',
         output_format: settings?.outputFormat || '',
+        include_subs: settings?.includeSubs ?? true,
+        multi_thread: settings?.multiThread ?? true,
         metadata: metadata || null,
       });
 

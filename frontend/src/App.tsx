@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { usePython } from './hooks/usePython'
 import { useDownloads } from './hooks/useDownloads'
 import { useCookies } from './hooks/useCookies'
@@ -26,6 +26,24 @@ export default function App() {
   const [showDownloads, setShowDownloads] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
+  // Load persisted settings on mount
+  useEffect(() => {
+    window.electronAPI?.settings.load().then(async (saved) => {
+      const merged = { ...DEFAULT_SETTINGS, ...(saved || {}) } as AppSettings;
+      if (!merged.outputDir) {
+        const downloadsPath = await window.electronAPI?.app.getDownloadsPath();
+        if (downloadsPath) merged.outputDir = downloadsPath;
+      }
+      setSettings(merged);
+    });
+  }, []);
+
+  // Save settings on change
+  const handleSettingsChange = useCallback((newSettings: AppSettings) => {
+    setSettings(newSettings);
+    window.electronAPI?.settings.save(newSettings);
+  }, []);
+
   const { send: pythonSend, subscribe: pythonSubscribe } = usePython();
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
   const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
@@ -45,6 +63,8 @@ export default function App() {
     startDownload(url, token, {
       outputDir: settings.outputDir,
       outputFormat: settings.outputFormat,
+      includeSubs: settings.includeSubs,
+      multiThread: settings.multiThread,
     }, metadata);
     setShowDownloads(true);
   };
@@ -83,7 +103,7 @@ export default function App() {
           </div>
 
           {activeView === 'settings' && (
-            <SettingsPanel settings={settings} onSettingsChange={setSettings} />
+            <SettingsPanel settings={settings} onSettingsChange={handleSettingsChange} />
           )}
 
           {activeView === 'downloads' && (

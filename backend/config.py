@@ -4,6 +4,7 @@ Global configuration for Cesio-138 backend.
 
 import re
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -16,10 +17,41 @@ if getattr(sys, 'frozen', False):
 else:
     PROJECT_ROOT = Path(__file__).parent.parent
 
-WVD_PATH = PROJECT_ROOT / "device.wvd"
-OUTPUT_DIR = PROJECT_ROOT / "output"
-TMP_DIR = PROJECT_ROOT / "tmp"
-KEY_CACHE = PROJECT_ROOT / ".keycache" / "keys.json"
+
+def _get_data_dir() -> Path:
+    """Get platform-appropriate data directory for user files."""
+    env_dir = os.environ.get('CESIO_DATA_DIR')
+    if env_dir:
+        return Path(env_dir)
+    if sys.platform == 'win32':
+        base = Path(os.environ.get('APPDATA', Path.home() / 'AppData' / 'Roaming'))
+        return base / 'Cesio-138'
+    elif sys.platform == 'darwin':
+        return Path.home() / 'Library' / 'Application Support' / 'Cesio-138'
+    else:
+        return Path(os.environ.get('XDG_CONFIG_HOME', Path.home() / '.config')) / 'cesio-138'
+
+
+DATA_DIR = _get_data_dir()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+# WVD: prefer data dir, auto-migrate from legacy project root location
+_wvd_data = DATA_DIR / "device.wvd"
+_wvd_legacy = PROJECT_ROOT / "device.wvd"
+if not _wvd_data.exists() and _wvd_legacy.exists():
+    shutil.copy2(str(_wvd_legacy), str(_wvd_data))
+WVD_PATH = _wvd_data
+
+OUTPUT_DIR = Path.home() / "Downloads"
+TMP_DIR = DATA_DIR / "tmp"
+
+# Key cache: auto-migrate from legacy location
+_cache_data = DATA_DIR / ".keycache" / "keys.json"
+_cache_legacy = PROJECT_ROOT / ".keycache" / "keys.json"
+if not _cache_data.exists() and _cache_legacy.exists():
+    _cache_data.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(str(_cache_legacy), str(_cache_data))
+KEY_CACHE = _cache_data
 
 # ─── Defaults ─────────────────────────────────────────────────────────────────
 

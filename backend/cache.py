@@ -15,6 +15,13 @@ def clean_filename(s: str) -> str:
     return s[:200]
 
 
+def clean_dirname(s: str) -> str:
+    """Clean a string for use as a directory name (keeps spaces)."""
+    s = re.sub(r'[<>:"/\\|?*]', '', s)
+    s = re.sub(r'\s+', ' ', s.strip())
+    return s[:200]
+
+
 def load_key_cache() -> dict:
     try:
         return json.loads(KEY_CACHE.read_text())
