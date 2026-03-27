@@ -113,16 +113,18 @@ PYEOF
   --workpath "$SCRIPT_DIR/tmp/pyinstaller-build" \
   --specpath "$SCRIPT_DIR/tmp" \
   --hidden-import backend.providers.globoplay \
+  --hidden-import backend.providers.mubi \
   --hidden-import backend.drm.widevine \
   --hidden-import backend.drm.pssh \
   --hidden-import backend.cache \
   --hidden-import backend.config \
-  --hidden-import pywidevine \
-  --hidden-import construct \
-  --hidden-import httpx \
-  --hidden-import lxml \
-  --hidden-import google.protobuf \
   --collect-all pywidevine \
+  --collect-all httpx \
+  --collect-all construct \
+  --collect-all requests \
+  --collect-all selectolax \
+  --collect-all lxml \
+  --collect-all google.protobuf \
   "$SCRIPT_DIR/backend/_frozen_entry.py"
 
 rm -f "$SCRIPT_DIR/backend/_frozen_entry.py"
