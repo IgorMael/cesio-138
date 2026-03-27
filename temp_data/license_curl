@@ -21,3 +21,5 @@ curl 'https://client-api.magine.com/api/playback/v1/widevine/license' \
   -H 'Sec-Fetch-Mode: cors' \
   -H 'Sec-Fetch-Site: cross-site' \
   --data-raw $'\x08\x04'
+
+

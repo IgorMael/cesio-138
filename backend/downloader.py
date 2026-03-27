@@ -16,6 +16,7 @@ from backend.config import (
     OUTPUT_FORMAT,
     INCLUDE_SUBS,
     MULTI_THREAD,
+    MP4DECRYPT,
     SHAKA_PACKAGER,
     TMP_DIR,
     WVD_PATH,
@@ -99,8 +100,14 @@ def download(
 
         cache = load_key_cache()
         if mpd_url in cache:
-            _log("[+] Using cached decryption key", emit)
-            key_args = ["--key", cache[mpd_url]]
+            _log("[+] Using cached decryption key(s)", emit)
+            cached = cache[mpd_url]
+            # Support both old (single string) and new (list) cache formats
+            if isinstance(cached, list):
+                for k in cached:
+                    key_args += ["--key", k]
+            else:
+                key_args = ["--key", cached]
         else:
             req_headers = auth.request_headers()
             pssh = extract_pssh_from_mpd(mpd_url, req_headers)
@@ -124,9 +131,10 @@ def download(
                         emit({"event": "error", "message": msg})
                     raise RuntimeError(msg)
                 _log(f"[+] Keys: {keys}", emit)
-                cache[mpd_url] = keys[0]
+                cache[mpd_url] = keys
                 save_key_cache(cache)
-                key_args = ["--key", keys[0]]
+                for k in keys:
+                    key_args += ["--key", k]
 
         if emit:
             emit({"event": "progress", "stage": "drm_keys", "percent": 100})
@@ -150,8 +158,8 @@ def download(
             "--save-dir", str(sub_tmp_dir),
             "--tmp-dir", str(TMP_DIR),
             "--sub-only",
-            "--decryption-engine", "SHAKA_PACKAGER",
-            "--decryption-binary-path", SHAKA_PACKAGER,
+            "--decryption-engine", "MP4DECRYPT",
+            "--decryption-binary-path", MP4DECRYPT,
         ]
         sub_cmd += auth.get_download_headers()
         if multi_thread:
@@ -201,8 +209,8 @@ def download(
         "--select-video", "best",
         "--select-audio", "best",
         "--mux-after-done", f"format={out_fmt}",
-        "--decryption-engine", "SHAKA_PACKAGER",
-        "--decryption-binary-path", SHAKA_PACKAGER,
+        "--decryption-engine", "MP4DECRYPT",
+        "--decryption-binary-path", MP4DECRYPT,
     ]
 
     # Provider-specific download headers (e.g., Globoplay needs Bearer token, Mubi uses signed URLs)

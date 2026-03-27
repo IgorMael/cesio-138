@@ -18,11 +18,22 @@ const DEFAULT_SETTINGS: AppSettings = {
   includeSubs: true,
   multiThread: true,
   manualToken: '',
+  lastProvider: 'globoplay',
 };
 
 export default function App() {
   const [activeView, setActiveView] = useState<View>('browse');
   const [activeProvider, setActiveProvider] = useState<ProviderId>('globoplay');
+
+  // Persist provider selection
+  const handleProviderChange = useCallback((provider: ProviderId) => {
+    setActiveProvider(provider);
+    setSettings(prev => {
+      const updated = { ...prev, lastProvider: provider };
+      window.electronAPI?.settings.save(updated);
+      return updated;
+    });
+  }, []);
   const [showDownloads, setShowDownloads] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
@@ -35,6 +46,7 @@ export default function App() {
         if (downloadsPath) merged.outputDir = downloadsPath;
       }
       setSettings(merged);
+      if (merged.lastProvider) setActiveProvider(merged.lastProvider);
     });
   }, []);
 
@@ -84,7 +96,7 @@ export default function App() {
           activeView={activeView}
           onViewChange={setActiveView}
           activeProvider={activeProvider}
-          onProviderChange={setActiveProvider}
+          onProviderChange={handleProviderChange}
           isProviderLoggedIn={isProviderLoggedIn}
           activeDownloads={activeDownloads}
           onToggleDownloads={() => setShowDownloads(!showDownloads)}

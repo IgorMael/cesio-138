@@ -149,9 +149,47 @@ class FilmiccaVideo(BaseVideo):
         m = self.VIDEO_ID_REGEX.search(video_url)
         if not m:
             raise ValueError(f"Cannot extract asset ID from URL: {video_url}")
-        self.asset_id = m.group(1)
+        self._magine_id = m.group(1)  # The watch-page "magine ID"
+        self.asset_id = self._resolve_vod_asset_id(self._magine_id)
         self._session: Optional[dict] = None
         self._frontend_meta: Optional[dict] = None
+
+    @staticmethod
+    def _resolve_vod_asset_id(magine_id: str) -> str:
+        """Resolve the watch-page magineId to the real VOD playable asset ID.
+
+        Filmicca's SSR HTML embeds Apollo cache state containing a
+        ``ViewableInterface:<magineId>`` entry with a ``defaultPlayable``
+        reference like ``{"__ref": "Playable:<vod-uuid>"}``.
+        We must find the one inside the specific ViewableInterface entry
+        (not a Trailer entry).
+        """
+        page_url = f"https://assista.filmicca.com.br/watch/{magine_id}"
+        try:
+            r = httpx.get(
+                page_url,
+                headers={"User-Agent": USER_AGENT},
+                follow_redirects=True,
+                timeout=15,
+            )
+            r.raise_for_status()
+            # Find the ViewableInterface entry for this specific magineId
+            # and extract its defaultPlayable
+            key = f'"ViewableInterface:{magine_id}":'
+            idx = r.text.find(key)
+            if idx >= 0:
+                # Search within a reasonable window after the key
+                chunk = r.text[idx:idx + 3000]
+                m = re.search(
+                    r'"defaultPlayable"\s*:\s*\{\s*"__ref"\s*:\s*"Playable:([0-9a-f-]{36})"\s*\}',
+                    chunk,
+                )
+                if m:
+                    return m.group(1)
+        except Exception:
+            pass
+        # Fallback: assume the URL ID is the asset ID (old behaviour).
+        return magine_id
 
     def set_frontend_metadata(self, metadata: dict):
         """Accept metadata scraped from the webview DOM."""
@@ -181,8 +219,13 @@ class FilmiccaVideo(BaseVideo):
         headers = self._session.get("headers", {})
         if not headers:
             return None
-        # Include auth headers alongside the play headers
-        result = dict(headers)
+        # Merge session play-headers with required auth & browser headers
+        result = {
+            "User-Agent": USER_AGENT,
+            "Origin": "https://assista.filmicca.com.br",
+            "Referer": "https://assista.filmicca.com.br/",
+        }
+        result.update(headers)
         result["Authorization"] = f"Bearer {self.auth.token}"
         result["Magine-AccessToken"] = FILMICCA_ACCESS_TOKEN
         return result

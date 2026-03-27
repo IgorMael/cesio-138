@@ -21,6 +21,7 @@ const SETTINGS_DEFAULTS = {
   includeSubs: true,
   multiThread: true,
   manualToken: '',
+  lastProvider: 'globoplay',
 };
 
 function getSettingsPath(): string {

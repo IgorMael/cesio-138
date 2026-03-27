@@ -27,7 +27,7 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     id: 'filmicca',
     name: 'Filmicca',
     homeUrl: 'https://assista.filmicca.com.br',
-    faviconUrl: 'https://assista.filmicca.com.br/favicon.ico',
+    faviconUrl: 'https://images.eu-west-1.prod.magine.com/i/filmicca/l/023b249d-4b5f-4b6e-a983-5f6a35ed9a4d.png',
     videoUrlRegex: /filmicca\.com\.br\/watch\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
   },
 };
@@ -109,6 +109,7 @@ export interface AppSettings {
   includeSubs: boolean;
   multiThread: boolean;
   manualToken: string;
+  lastProvider: ProviderId;
 }
 
 declare global {

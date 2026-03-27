@@ -63,7 +63,7 @@ MULTI_THREAD = True
 
 
 def _find_bin(name: str) -> str:
-    """Locate a binary: bundled bin/ dir first, then ~/.local/bin, then PATH."""
+    """Locate a binary: bundled bin/ dir first, then app-data/bin, ~/.local/bin, then PATH."""
     is_win = sys.platform == "win32"
     # On Windows, append .exe if not already present
     candidates = [name]
@@ -74,6 +74,9 @@ def _find_bin(name: str) -> str:
         bundled = PROJECT_ROOT / "bin" / candidate
         if bundled.exists():
             return str(bundled)
+        app_data = PROJECT_ROOT / "app-data" / "bin" / candidate
+        if app_data.exists():
+            return str(app_data)
         local = Path.home() / ".local" / "bin" / candidate
         if local.exists():
             return str(local)
@@ -83,6 +86,7 @@ def _find_bin(name: str) -> str:
 
 N_M3U8DL_RE = _find_bin("N_m3u8DL-RE")
 SHAKA_PACKAGER = _find_bin("shaka-packager")
+MP4DECRYPT = _find_bin("mp4decrypt")
 
 # Prepend bundled bin dir to PATH so child processes (N_m3u8DL-RE) find ffmpeg, mkvmerge, etc.
 _bundled_bin = str(PROJECT_ROOT / "bin")
