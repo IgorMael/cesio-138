@@ -160,6 +160,19 @@ if [[ "$SKIP_BINS" == "false" ]]; then
       ok "  shaka-packager downloaded"
     fi
 
+    # mp4decrypt (Bento4)
+    if [[ ! -f "$BIN_DIR/mp4decrypt" ]]; then
+      info "  Downloading mp4decrypt (linux-x64)..."
+      BENTO4_VER="1-6-0-641"
+      BENTO4_URL="https://www.bok.net/Bento4/binaries/Bento4-SDK-${BENTO4_VER}.x86_64-unknown-linux.zip"
+      curl -fSL "$BENTO4_URL" -o "/tmp/bento4-linux.zip"
+      unzip -o "/tmp/bento4-linux.zip" -d /tmp/bento4-linux
+      find /tmp/bento4-linux -name 'mp4decrypt' -type f -exec cp {} "$BIN_DIR/mp4decrypt" \;
+      chmod +x "$BIN_DIR/mp4decrypt"
+      rm -rf /tmp/bento4-linux.zip /tmp/bento4-linux
+      ok "  mp4decrypt downloaded"
+    fi
+
     # ffmpeg (static build)
     if [[ ! -f "$BIN_DIR/ffmpeg" ]]; then
       info "  Downloading ffmpeg (linux-x64 static)..."
@@ -202,6 +215,18 @@ if [[ "$SKIP_BINS" == "false" ]]; then
       SHAKA_URL="https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-win-x64.exe"
       curl -fSL "$SHAKA_URL" -o "$BIN_DIR/shaka-packager.exe"
       ok "  shaka-packager.exe downloaded"
+    fi
+
+    # mp4decrypt (Bento4)
+    if [[ ! -f "$BIN_DIR/mp4decrypt.exe" ]]; then
+      info "  Downloading mp4decrypt (win-x64)..."
+      BENTO4_VER="1-6-0-641"
+      BENTO4_URL="https://www.bok.net/Bento4/binaries/Bento4-SDK-${BENTO4_VER}.x86_64-microsoft-win32.zip"
+      curl -fSL "$BENTO4_URL" -o "/tmp/bento4-win.zip"
+      unzip -o "/tmp/bento4-win.zip" -d /tmp/bento4-win
+      find /tmp/bento4-win -name 'mp4decrypt.exe' -exec cp {} "$BIN_DIR/mp4decrypt.exe" \;
+      rm -rf /tmp/bento4-win.zip /tmp/bento4-win
+      ok "  mp4decrypt.exe downloaded"
     fi
 
     # ffmpeg

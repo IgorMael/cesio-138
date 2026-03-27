@@ -158,13 +158,10 @@ def download(
             "--save-dir", str(sub_tmp_dir),
             "--tmp-dir", str(TMP_DIR),
             "--sub-only",
-            "--decryption-engine", "MP4DECRYPT",
-            "--decryption-binary-path", MP4DECRYPT,
         ]
         sub_cmd += auth.get_download_headers()
         if multi_thread:
             sub_cmd += ["-mt"]
-        sub_cmd += key_args
 
         try:
             subprocess.run(sub_cmd, capture_output=True, text=True, timeout=120)
