@@ -24,6 +24,7 @@ It supports multiple streaming providers via a modular architecture.
 | Globoplay | [docs/providers/GLOBOPLAY.md](../../docs/providers/GLOBOPLAY.md) | [backend/providers/globoplay.py](../../backend/providers/globoplay.py) | `types.ts` → `PROVIDERS.globoplay` |
 | Filmicca | [docs/providers/FILMICCA.md](../../docs/providers/FILMICCA.md) | [backend/providers/filmicca.py](../../backend/providers/filmicca.py) | `types.ts` → `PROVIDERS.filmicca` |
 | Mubi | [docs/providers/MUBI.md](../../docs/providers/MUBI.md) | [backend/providers/mubi.py](../../backend/providers/mubi.py) | `types.ts` → `PROVIDERS.mubi` |
+| Looke | [docs/providers/LOOKE.md](../../docs/providers/LOOKE.md) | [backend/providers/looke.py](../../backend/providers/looke.py) | `types.ts` → `PROVIDERS.looke` |
 
 ## Code Navigation
 

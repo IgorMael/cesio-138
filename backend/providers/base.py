@@ -60,6 +60,13 @@ class BaseVideo(ABC):
         """Return custom headers for Widevine license requests, or None for defaults."""
         return None
 
+    def get_external_subtitles(self) -> list:
+        """Return external subtitle URLs not present in the MPD.
+
+        Returns a list of dicts: [{"lang": "pt", "url": "https://..."}]
+        """
+        return []
+
     def get_filename(self) -> str:
         """Build a descriptive filename from metadata."""
         meta = self.get_metadata()

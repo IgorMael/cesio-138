@@ -60,7 +60,7 @@ export default function App() {
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
   const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
 
-  const handleDownload = (url: string, metadata?: VideoMetadata) => {
+  const handleDownload = async (url: string, metadata?: VideoMetadata) => {
     // Detect which provider owns this URL
     let provider: ProviderId = activeProvider;
     for (const p of Object.values(PROVIDERS)) {
@@ -72,12 +72,26 @@ export default function App() {
 
     const token = settings.manualToken || getTokenForProvider(provider) || glbid || '';
     if (!token) return;
+
+    // Build extra params for provider-specific cookies
+    const extra: Record<string, string> = {};
+    if (provider === 'looke') {
+      const lookeCookie = await window.electronAPI?.cookies.getCookieValue(
+        partition, 'https://looke.com.br', '_X_LOOKE'
+      );
+      if (lookeCookie) extra.looke_cookie = lookeCookie;
+      const dvCookie = await window.electronAPI?.cookies.getCookieValue(
+        partition, 'https://looke.com.br', 'dv'
+      );
+      if (dvCookie) extra.dv_cookie = dvCookie;
+    }
+
     startDownload(url, token, {
       outputDir: settings.outputDir,
       outputFormat: settings.outputFormat,
       includeSubs: settings.includeSubs,
       multiThread: settings.multiThread,
-    }, metadata);
+    }, metadata, extra);
     setShowDownloads(true);
   };
 

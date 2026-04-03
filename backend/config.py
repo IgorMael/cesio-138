@@ -106,4 +106,5 @@ PROVIDER_PATTERNS = {
     "globoplay": re.compile(r"globoplay\.globo\.com/v/(\d+)"),
     "mubi": re.compile(r"mubi\.com/(?:\w{2}/)?films/([^/\s?]+)"),
     "filmicca": re.compile(r"filmicca\.com\.br/watch/([0-9a-f-]{36})"),
+    "looke": re.compile(r"looke\.com\.br/detalhes/(\d+)"),
 }

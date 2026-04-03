@@ -186,6 +186,69 @@ async function scrapeFilmiccaMetadata(wv: HTMLWebViewElement & { executeJavaScri
   }
 }
 
+// Metadata scraper for Looke pages
+async function scrapeLoookeMetadata(wv: HTMLWebViewElement & { executeJavaScript: (code: string) => Promise<unknown> }): Promise<VideoMetadata | undefined> {
+  try {
+    const result = await wv.executeJavaScript(`
+      (function() {
+        var title = '';
+        var year = '';
+        var duration = '';
+        var description = '';
+        var genres = '';
+
+        // Title from og:title
+        var ogTitle = document.querySelector('meta[property="og:title"]');
+        if (ogTitle) title = ogTitle.content || '';
+        if (!title) {
+          var h1 = document.querySelector('h1');
+          if (h1) title = h1.textContent.trim();
+        }
+
+        // Extract year from title like "Cheios de Graça (2022)"
+        var yearMatch = title.match(/\\((\\d{4})\\)/);
+        if (yearMatch) {
+          year = yearMatch[1];
+          title = title.replace(/\\s*\\(\\d{4}\\)\\s*$/, '').trim();
+        }
+
+        // Description from og:description or meta description
+        var ogDesc = document.querySelector('meta[property="og:description"]');
+        if (ogDesc) description = ogDesc.content || '';
+        if (!description) {
+          var metaDesc = document.querySelector('meta[name="description"]');
+          if (metaDesc) description = metaDesc.content || '';
+        }
+
+        // Keywords for genres
+        var keywords = document.querySelector('meta[name="keywords"]');
+        if (keywords) {
+          var kw = keywords.content || '';
+          // extract genres if present
+        }
+
+        return { title: title, year: year, duration: duration, description: description, genres: genres };
+      })()
+    `);
+    if (!result || typeof result !== 'object') return undefined;
+    const r = result as Record<string, string>;
+    debug.log('browser', 'Scraped Looke metadata:', r);
+
+    return {
+      title: r.title || null,
+      show_name: null,
+      episode_title: null,
+      duration: r.duration || null,
+      year: r.year || null,
+      description: r.description || null,
+      genres: r.genres || null,
+    };
+  } catch (e) {
+    debug.log('browser', 'Failed to scrape Looke metadata:', e);
+    return undefined;
+  }
+}
+
 export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, onNavigate }: BrowserPanelProps) {
   const webviewRef = useRef<HTMLWebViewElement>(null);
   const providerConfig = PROVIDERS[activeProvider];
@@ -287,6 +350,9 @@ export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, 
     }
     if (PROVIDERS.filmicca.videoUrlRegex.test(currentUrl)) {
       return scrapeFilmiccaMetadata(wv);
+    }
+    if (PROVIDERS.looke.videoUrlRegex.test(currentUrl)) {
+      return scrapeLoookeMetadata(wv);
     }
     return undefined;
   }, [inputUrl]);
