@@ -20,6 +20,8 @@ from backend.config import PROVIDER_PATTERNS, INCLUDE_SUBS, MULTI_THREAD
 from backend.downloader import download
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
+from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
+from backend.providers.looke import LookeAuth, LookeVideo
 
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -36,7 +38,7 @@ def detect_provider(url: str) -> Optional[str]:
 # ─── Provider Factory ────────────────────────────────────────────────────────
 
 
-def create_auth(provider: str, token: str = "", email: str = "", password: str = ""):
+def create_auth(provider: str, token: str = "", email: str = "", password: str = "", **kwargs):
     if provider == "globoplay":
         auth = GloboAuth(email, password)
         if token:
@@ -49,6 +51,18 @@ def create_auth(provider: str, token: str = "", email: str = "", password: str =
         if not token:
             auth.login()  # will raise if no token
         return auth
+    if provider == "filmicca":
+        auth = FilmiccaAuth(token=token, email=email, password=password)
+        if not token:
+            auth.login()
+        return auth
+    if provider == "looke":
+        looke_cookie = kwargs.get("looke_cookie", "")
+        dv_cookie = kwargs.get("dv_cookie", "")
+        auth = LookeAuth(token=token, looke_cookie=looke_cookie, dv_cookie=dv_cookie)
+        if not token:
+            auth.login()
+        return auth
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -57,6 +71,10 @@ def create_video(provider: str, url: str, auth):
         return GloboplayVideo(url, auth)
     if provider == "mubi":
         return MubiVideo(url, auth)
+    if provider == "filmicca":
+        return FilmiccaVideo(url, auth)
+    if provider == "looke":
+        return LookeVideo(url, auth)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -80,8 +98,17 @@ def run_cli(video_url: str):
         token = os.environ.get("MUBI_TOKEN", "") or token
     elif provider == "globoplay":
         token = os.environ.get("GLOBO_TOKEN", "") or token
+    elif provider == "filmicca":
+        token = os.environ.get("FILMICCA_TOKEN", "") or token
+    elif provider == "looke":
+        token = os.environ.get("LOOKE_TOKEN", "") or token
 
-    auth = create_auth(provider, token=token, email=email, password=password)
+    extra = {}
+    if provider == "looke":
+        extra["looke_cookie"] = os.environ.get("LOOKE_COOKIE", "")
+        extra["dv_cookie"] = os.environ.get("LOOKE_DV", "")
+
+    auth = create_auth(provider, token=token, email=email, password=password, **extra)
     if token:
         print("[+] Using provided GLOBO_TOKEN")
 
@@ -118,7 +145,11 @@ def ipc_handle(command: dict):
             ipc_send({"event": "error", "message": f"Unknown provider for URL: {url}"})
             return
         try:
-            auth = create_auth(provider, token=token)
+            extra = {}
+            if provider == "looke":
+                extra["looke_cookie"] = command.get("looke_cookie", "")
+                extra["dv_cookie"] = command.get("dv_cookie", "")
+            auth = create_auth(provider, token=token, **extra)
             video = create_video(provider, url, auth)
             info = {
                 "event": "video_info",
@@ -150,7 +181,11 @@ def ipc_handle(command: dict):
             ipc_send(data)
 
         try:
-            auth = create_auth(provider, token=token)
+            extra = {}
+            if provider == "looke":
+                extra["looke_cookie"] = command.get("looke_cookie", "")
+                extra["dv_cookie"] = command.get("dv_cookie", "")
+            auth = create_auth(provider, token=token, **extra)
             video = create_video(provider, url, auth)
             if frontend_metadata and hasattr(video, 'set_frontend_metadata'):
                 video.set_frontend_metadata(frontend_metadata)

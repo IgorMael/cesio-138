@@ -200,13 +200,13 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
         {/* About */}
         <section className="space-y-2 pt-4 border-t border-surface-200">
           <p className="text-xs text-text-muted">
-            Cesio-138 v1.2.0 — Streaming Video Downloader
+            Cesio-138 v1.4.0 — Streaming Video Downloader
           </p>
           <p className="text-xs text-text-muted">
-            Supported: Globoplay, Mubi
+            Supported: Globoplay, Mubi, Filmicca
           </p>
           <p className="text-xs text-text-muted">
-            Requires: N_m3u8DL-RE, shaka-packager, ffmpeg
+            Requires: N_m3u8DL-RE, mp4decrypt, ffmpeg
           </p>
         </section>
       </div>

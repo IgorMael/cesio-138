@@ -1,0 +1,25 @@
+curl 'https://client-api.magine.com/api/playback/v1/widevine/license' \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: */*' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwiaWF0IjoxNzc0NjE4MDk4LCJ1c2VySWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwidXNlckNvdW50cnkiOiJCUiIsIm5vZ2VvIjpmYWxzZSwiZGVidWciOmZhbHNlLCJhbm9ueW1vdXMiOmZhbHNlLCJwcm9maWxlSWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0UFJGIn0.rUpFIEs8735Ai1xGHBAe3QqSbALjFUY00XmJgpLvyBCvb2zWwC66dTmJmzUB_5lFJpDpk1MLDC8aFhThIZH2MQ' \
+  -H 'magine-accesstoken: 6dcea280-6cab-489e-bd11-95d41467bf43' \
+  -H 'magine-play-deviceid: 5bIYblIAhfj_kM-gtE_O9' \
+  -H 'magine-play-devicemodel: firefox 149.0 / windows 10' \
+  -H 'magine-play-deviceplatform: firefox' \
+  -H 'magine-play-devicetype: web' \
+  -H 'magine-play-drm: widevine' \
+  -H 'magine-play-entitlementid: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJ1c2VyVGFncyI6W10sImFub255bW91cyI6ZmFsc2UsImFzc2V0SWQiOiIwYjk5NDY5OS00MTkyLTQzZjQtOGM3ZC1hOTEzNGUwNDljMTAiLCJhbGxvd2VkQ291bnRyaWVzIjpbIkJSIl0sIm1hcmtldElkcyI6WyJCUiJdLCJleHAiOjE3NzQ2NjEzMDYsImFkcyI6ZmFsc2UsImlhdCI6MTc3NDYxODEwNiwic3ViIjoiQzRRSDlWNTVNOUdQSEIyUklNWTBGUklLNFVTUiIsInVzZXJJZCI6IkM0UUg5VjU1TTlHUEhCMlJJTVkwRlJJSzRVU1IiLCJpc3MiOiJmaWxtaWNjYSJ9.HkuDqitZ2QiWSEKoDNDLI9bm7rNK2HaBw0vU9DHzXpLuqx_9e2LXXhuB35jSmjRtFw1XNAaApa0B9LgnGmzjuQ' \
+  -H 'magine-play-protocol: dashs' \
+  -H 'magine-play-session: 5dc377f8-167d-49a5-a504-bec8078c32ae' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  --data-raw $'\x08\x04'
+
+

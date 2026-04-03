@@ -18,11 +18,22 @@ const DEFAULT_SETTINGS: AppSettings = {
   includeSubs: true,
   multiThread: true,
   manualToken: '',
+  lastProvider: 'globoplay',
 };
 
 export default function App() {
   const [activeView, setActiveView] = useState<View>('browse');
   const [activeProvider, setActiveProvider] = useState<ProviderId>('globoplay');
+
+  // Persist provider selection
+  const handleProviderChange = useCallback((provider: ProviderId) => {
+    setActiveProvider(provider);
+    setSettings(prev => {
+      const updated = { ...prev, lastProvider: provider };
+      window.electronAPI?.settings.save(updated);
+      return updated;
+    });
+  }, []);
   const [showDownloads, setShowDownloads] = useState(false);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
 
@@ -35,6 +46,7 @@ export default function App() {
         if (downloadsPath) merged.outputDir = downloadsPath;
       }
       setSettings(merged);
+      if (merged.lastProvider) setActiveProvider(merged.lastProvider);
     });
   }, []);
 
@@ -48,7 +60,7 @@ export default function App() {
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
   const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
 
-  const handleDownload = (url: string, metadata?: VideoMetadata) => {
+  const handleDownload = async (url: string, metadata?: VideoMetadata) => {
     // Detect which provider owns this URL
     let provider: ProviderId = activeProvider;
     for (const p of Object.values(PROVIDERS)) {
@@ -60,12 +72,26 @@ export default function App() {
 
     const token = settings.manualToken || getTokenForProvider(provider) || glbid || '';
     if (!token) return;
+
+    // Build extra params for provider-specific cookies
+    const extra: Record<string, string> = {};
+    if (provider === 'looke') {
+      const lookeCookie = await window.electronAPI?.cookies.getCookieValue(
+        partition, 'https://looke.com.br', '_X_LOOKE'
+      );
+      if (lookeCookie) extra.looke_cookie = lookeCookie;
+      const dvCookie = await window.electronAPI?.cookies.getCookieValue(
+        partition, 'https://looke.com.br', 'dv'
+      );
+      if (dvCookie) extra.dv_cookie = dvCookie;
+    }
+
     startDownload(url, token, {
       outputDir: settings.outputDir,
       outputFormat: settings.outputFormat,
       includeSubs: settings.includeSubs,
       multiThread: settings.multiThread,
-    }, metadata);
+    }, metadata, extra);
     setShowDownloads(true);
   };
 
@@ -84,7 +110,7 @@ export default function App() {
           activeView={activeView}
           onViewChange={setActiveView}
           activeProvider={activeProvider}
-          onProviderChange={setActiveProvider}
+          onProviderChange={handleProviderChange}
           isProviderLoggedIn={isProviderLoggedIn}
           activeDownloads={activeDownloads}
           onToggleDownloads={() => setShowDownloads(!showDownloads)}

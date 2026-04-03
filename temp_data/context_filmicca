@@ -1,0 +1,117 @@
+O carregamento do filme na URL:
+https://assista.filmicca.com.br/watch/5d0f876a-0921-4d23-bbf5-318e672474cf
+Chama o manifest assim:
+curl 'https://media-filmicca.partner.maginepro.com/mediaconvert/058f6058-ebe2-4ea3-bca5-a7d26a0d660c/AccurateDTManifest.mpd?version=2' \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: */*' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  -H 'Priority: u=4' \
+  -H 'Pragma: no-cache' \
+  -H 'Cache-Control: no-cache'
+
+  E retorna:
+  <?xml version="1.0"?>
+<MPD type="static" xmlns="urn:mpeg:dash:schema:mpd:2011" xmlns:cenc="urn:mpeg:cenc:2013" xmlns:mspr="urn:microsoft:playready" minBufferTime="PT2.0S" mediaPresentationDuration="PT6486.0S" profiles="urn:mpeg:dash:profile:isoff-live:2011">
+ <Period>
+  <AdaptationSet contentType="video" mimeType="video/mp4" segmentAlignment="true" bitstreamSwitching="true" maxWidth="1920" maxHeight="1080" maxFrameRate="24">
+   <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc"/>
+   <ContentProtection schemeIdUri="urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed">
+    <cenc:pssh>AAAAZ3Bzc2gAAAAA7e+LqXnWSs6jyCfc1R0h7QAAAEcIARIQnuZ/6GpChLom8WIu7QNUTxoFdHZvbGkiJDA1OGY2MDU4LWViZTItNGVhMy1iY2E1LWE3ZDI2YTBkNjYwYyoCU0QyAA==</cenc:pssh>
+   </ContentProtection>
+   <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc" cenc:default_KID="9ee67fe8-6a42-84ba-26f1-622eed03544f" />
+   <ContentProtection schemeIdUri="urn:uuid:9a04f079-9840-4286-ab92-e65be0885f95" value="MSPR 2.0">
+    <cenc:pssh>AAAD4HBzc2gAAAAAmgTweZhAQoarkuZb4IhflQAAA8DAAwAAAQABALYDPABXAFIATQBIAEUAQQBEAEUAUgAgAHgAbQBsAG4AcwA9ACIAaAB0AHQAcAA6AC8ALwBzAGMAaABlAG0AYQBzAC4AbQBpAGMAcgBvAHMAbwBmAHQALgBjAG8AbQAvAEQAUgBNAC8AMgAwADAANwAvADAAMwAvAFAAbABhAHkAUgBlAGEAZAB5AEgAZQBhAGQAZQByACIAIAB2AGUAcgBzAGkAbwBuAD0AIgA0AC4AMAAuADAALgAwACIAPgA8AEQAQQBUAEEAPgA8AFAAUgBPAFQARQBDAFQASQBOAEYATwA+ADwASwBFAFkATABFAE4APgAxADYAPAAvAEsARQBZAEwARQBOAD4APABBAEwARwBJAEQAPgBBAEUAUwBDAFQAUgA8AC8AQQBMAEcASQBEAD4APAAvAFAAUgBPAFQARQBDAFQASQBOAEYATwA+ADwASwBJAEQAPgA2AEgALwBtAG4AawBKAHEAdQBvAFEAbQA4AFcASQB1ADcAUQBOAFUAVAB3AD0APQA8AC8ASwBJAEQAPgA8AEwAQQBfAFUAUgBMAD4AaAB0AHQAcABzADoALwAvAG0AYQBnAGkAbgBlAC4AYwBvAG0ALwBhAHAAaQAvAGQAcgBtAC8AdgAyAC8AcABsAGEAeQByAGUAYQBkAHkALwBsAGkAYwBlAG4AcwBlADwALwBMAEEAXwBVAFIATAA+ADwARABTAF8ASQBEAD4ANgBIAC8AbQBuAGsASgBxAHUAbwBRAG0AOABXAEkAdQA3AFEATgBVAFQAdwA9AD0APAAvAEQAUwBfAEkARAA+ADwAQwBVAFMAVABPAE0AQQBUAFQAUgBJAEIAVQBUAEUAUwAgAHgAbQBsAG4AcwA9ACIAIgA+ADwARABSAE0AVABZAFAARQA+AHMAbQBvAG8AdABoADwALwBEAFIATQBUAFkAUABFAD4APABDAEkARAA+ADAANQA4AGYANgAwADUAOAAtAGUAYgBlADIALQA0AGUAYQAzAC0AYgBjAGEANQAtAGEANwBkADIANgBhADAAZAA2ADYAMABjADwALwBDAEkARAA+ADwALwBDAFUAUwBUAE8ATQBBAFQAVABSAEkAQgBVAFQARQBTAD4APABDAEgARQBDAEsAUwBVAE0APgBMAFEAMAAxAFQASgBZAFQAdQByAGMAPQA8AC8AQwBIAEUAQwBLAFMAVQBNAD4APAAvAEQAQQBUAEEAPgA8AC8AVwBSAE0ASABFAEEARABFAFIAPgA=</cenc:pssh>
+    <mspr:pro>wAMAAAEAAQC2AzwAVwBSAE0ASABFAEEARABFAFIAIAB4AG0AbABuAHMAPQAiAGgAdAB0AHAAOgAvAC8AcwBjAGgAZQBtAGEAcwAuAG0AaQBjAHIAbwBzAG8AZgB0AC4AYwBvAG0ALwBEAFIATQAvADIAMAAwADcALwAwADMALwBQAGwAYQB5AFIAZQBhAGQAeQBIAGUAYQBkAGUAcgAiACAAdgBlAHIAcwBpAG8AbgA9ACIANAAuADAALgAwAC4AMAAiAD4APABEAEEAVABBAD4APABQAFIATwBUAEUAQwBUAEkATgBGAE8APgA8AEsARQBZAEwARQBOAD4AMQA2ADwALwBLAEUAWQBMAEUATgA+ADwAQQBMAEcASQBEAD4AQQBFAFMAQwBUAFIAPAAvAEEATABHAEkARAA+ADwALwBQAFIATwBUAEUAQwBUAEkATgBGAE8APgA8AEsASQBEAD4ANgBIAC8AbQBuAGsASgBxAHUAbwBRAG0AOABXAEkAdQA3AFEATgBVAFQAdwA9AD0APAAvAEsASQBEAD4APABMAEEAXwBVAFIATAA+AGgAdAB0AHAAcwA6AC8ALwBtAGEAZwBpAG4AZQAuAGMAbwBtAC8AYQBwAGkALwBkAHIAbQAvAHYAMgAvAHAAbABhAHkAcgBlAGEAZAB5AC8AbABpAGMAZQBuAHMAZQA8AC8ATABBAF8AVQBSAEwAPgA8AEQAUwBfAEkARAA+ADYASAAvAG0AbgBrAEoAcQB1AG8AUQBtADgAVwBJAHUANwBRAE4AVQBUAHcAPQA9ADwALwBEAFMAXwBJAEQAPgA8AEMAVQBTAFQATwBNAEEAVABUAFIASQBCAFUAVABFAFMAIAB4AG0AbABuAHMAPQAiACIAPgA8AEQAUgBNAFQAWQBQAEUAPgBzAG0AbwBvAHQAaAA8AC8ARABSAE0AVABZAFAARQA+ADwAQwBJAEQAPgAwADUAOABmADYAMAA1ADgALQBlAGIAZQAyAC0ANABlAGEAMwAtAGIAYwBhADUALQBhADcAZAAyADYAYQAwAGQANgA2ADAAYwA8AC8AQwBJAEQAPgA8AC8AQwBVAFMAVABPAE0AQQBUAFQAUgBJAEIAVQBUAEUAUwA+ADwAQwBIAEUAQwBLAFMAVQBNAD4ATABRADAAMQBUAEoAWQBUAHUAcgBjAD0APAAvAEMASABFAEMASwBTAFUATQA+ADwALwBEAEEAVABBAD4APAAvAFcAUgBNAEgARQBBAEQARQBSAD4A</mspr:pro>
+   </ContentProtection>
+   <ContentProtection schemeIdUri="urn:uuid:1077efec-c0b2-4d02-ace3-3c1e52e2fb4b">
+    <cenc:pssh>AAAANHBzc2gBAAAAEHfv7MCyTQKs4zweUuL7SwAAAAGe5n/oakKEuibxYi7tA1RPAAAAAA==</cenc:pssh>
+   </ContentProtection>
+   <SegmentTemplate duration="8" media="$RepresentationID$/$Number$.m4s?version=2" startNumber="0" initialization="$RepresentationID$/init.mp4?version=2"/>
+   <Representation id="hls_video/216p_h264_350k" codecs="avc1.64000d" width="384" height="216" frameRate="24" sar="1:1" par="16:9" startWithSAP="1" bandwidth="190558"></Representation>
+   <Representation id="hls_video/360p_h264_700k" codecs="avc1.64001e" width="640" height="360" frameRate="24" sar="1:1" par="16:9" startWithSAP="1" bandwidth="403329"></Representation>
+   <Representation id="hls_video/576p_h264_2M" codecs="avc1.64001f" width="1024" height="576" frameRate="24" sar="1:1" par="16:9" startWithSAP="1" bandwidth="889607"></Representation>
+   <Representation id="hls_video/720p_h264_4M" codecs="avc1.64001f" width="1280" height="720" frameRate="24" sar="1:1" par="16:9" startWithSAP="1" bandwidth="2061748"></Representation>
+   <Representation id="hls_video/1080p_h264_6M" codecs="avc1.640028" width="1920" height="1080" frameRate="24" sar="1:1" par="16:9" startWithSAP="1" bandwidth="5404653"></Representation>
+  </AdaptationSet>
+  <AdaptationSet contentType="audio" mimeType="audio/mp4" segmentAlignment="true" bitstreamSwitching="true" lang="eng">
+   <AudioChannelConfiguration schemeIdUri="urn:mpeg:dash:23003:3:audio_channel_configuration:2011" value="2"/>
+   <Role schemeIdUri="urn:mpeg:dash:role:2011" value="main"/>
+   <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc"/>
+   <ContentProtection schemeIdUri="urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed">
+    <cenc:pssh>AAAAZ3Bzc2gAAAAA7e+LqXnWSs6jyCfc1R0h7QAAAEcIARIQnuZ/6GpChLom8WIu7QNUTxoFdHZvbGkiJDA1OGY2MDU4LWViZTItNGVhMy1iY2E1LWE3ZDI2YTBkNjYwYyoCU0QyAA==</cenc:pssh>
+   </ContentProtection>
+   <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc" cenc:default_KID="9ee67fe8-6a42-84ba-26f1-622eed03544f" />
+   <ContentProtection schemeIdUri="urn:uuid:9a04f079-9840-4286-ab92-e65be0885f95" value="MSPR 2.0">
+    <cenc:pssh>AAAD4HBzc2gAAAAAmgTweZhAQoarkuZb4IhflQAAA8DAAwAAAQABALYDPABXAFIATQBIAEUAQQBEAEUAUgAgAHgAbQBsAG4AcwA9ACIAaAB0AHQAcAA6AC8ALwBzAGMAaABlAG0AYQBzAC4AbQBpAGMAcgBvAHMAbwBmAHQALgBjAG8AbQAvAEQAUgBNAC8AMgAwADAANwAvADAAMwAvAFAAbABhAHkAUgBlAGEAZAB5AEgAZQBhAGQAZQByACIAIAB2AGUAcgBzAGkAbwBuAD0AIgA0AC4AMAAuADAALgAwACIAPgA8AEQAQQBUAEEAPgA8AFAAUgBPAFQARQBDAFQASQBOAEYATwA+ADwASwBFAFkATABFAE4APgAxADYAPAAvAEsARQBZAEwARQBOAD4APABBAEwARwBJAEQAPgBBAEUAUwBDAFQAUgA8AC8AQQBMAEcASQBEAD4APAAvAFAAUgBPAFQARQBDAFQASQBOAEYATwA+ADwASwBJAEQAPgA2AEgALwBtAG4AawBKAHEAdQBvAFEAbQA4AFcASQB1ADcAUQBOAFUAVAB3AD0APQA8AC8ASwBJAEQAPgA8AEwAQQBfAFUAUgBMAD4AaAB0AHQAcABzADoALwAvAG0AYQBnAGkAbgBlAC4AYwBvAG0ALwBhAHAAaQAvAGQAcgBtAC8AdgAyAC8AcABsAGEAeQByAGUAYQBkAHkALwBsAGkAYwBlAG4AcwBlADwALwBMAEEAXwBVAFIATAA+ADwARABTAF8ASQBEAD4ANgBIAC8AbQBuAGsASgBxAHUAbwBRAG0AOABXAEkAdQA3AFEATgBVAFQAdwA9AD0APAAvAEQAUwBfAEkARAA+ADwAQwBVAFMAVABPAE0AQQBUAFQAUgBJAEIAVQBUAEUAUwAgAHgAbQBsAG4AcwA9ACIAIgA+ADwARABSAE0AVABZAFAARQA+AHMAbQBvAG8AdABoADwALwBEAFIATQBUAFkAUABFAD4APABDAEkARAA+ADAANQA4AGYANgAwADUAOAAtAGUAYgBlADIALQA0AGUAYQAzAC0AYgBjAGEANQAtAGEANwBkADIANgBhADAAZAA2ADYAMABjADwALwBDAEkARAA+ADwALwBDAFUAUwBUAE8ATQBBAFQAVABSAEkAQgBVAFQARQBTAD4APABDAEgARQBDAEsAUwBVAE0APgBMAFEAMAAxAFQASgBZAFQAdQByAGMAPQA8AC8AQwBIAEUAQwBLAFMAVQBNAD4APAAvAEQAQQBUAEEAPgA8AC8AVwBSAE0ASABFAEEARABFAFIAPgA=</cenc:pssh>
+    <mspr:pro>wAMAAAEAAQC2AzwAVwBSAE0ASABFAEEARABFAFIAIAB4AG0AbABuAHMAPQAiAGgAdAB0AHAAOgAvAC8AcwBjAGgAZQBtAGEAcwAuAG0AaQBjAHIAbwBzAG8AZgB0AC4AYwBvAG0ALwBEAFIATQAvADIAMAAwADcALwAwADMALwBQAGwAYQB5AFIAZQBhAGQAeQBIAGUAYQBkAGUAcgAiACAAdgBlAHIAcwBpAG8AbgA9ACIANAAuADAALgAwAC4AMAAiAD4APABEAEEAVABBAD4APABQAFIATwBUAEUAQwBUAEkATgBGAE8APgA8AEsARQBZAEwARQBOAD4AMQA2ADwALwBLAEUAWQBMAEUATgA+ADwAQQBMAEcASQBEAD4AQQBFAFMAQwBUAFIAPAAvAEEATABHAEkARAA+ADwALwBQAFIATwBUAEUAQwBUAEkATgBGAE8APgA8AEsASQBEAD4ANgBIAC8AbQBuAGsASgBxAHUAbwBRAG0AOABXAEkAdQA3AFEATgBVAFQAdwA9AD0APAAvAEsASQBEAD4APABMAEEAXwBVAFIATAA+AGgAdAB0AHAAcwA6AC8ALwBtAGEAZwBpAG4AZQAuAGMAbwBtAC8AYQBwAGkALwBkAHIAbQAvAHYAMgAvAHAAbABhAHkAcgBlAGEAZAB5AC8AbABpAGMAZQBuAHMAZQA8AC8ATABBAF8AVQBSAEwAPgA8AEQAUwBfAEkARAA+ADYASAAvAG0AbgBrAEoAcQB1AG8AUQBtADgAVwBJAHUANwBRAE4AVQBUAHcAPQA9ADwALwBEAFMAXwBJAEQAPgA8AEMAVQBTAFQATwBNAEEAVABUAFIASQBCAFUAVABFAFMAIAB4AG0AbABuAHMAPQAiACIAPgA8AEQAUgBNAFQAWQBQAEUAPgBzAG0AbwBvAHQAaAA8AC8ARABSAE0AVABZAFAARQA+ADwAQwBJAEQAPgAwADUAOABmADYAMAA1ADgALQBlAGIAZQAyAC0ANABlAGEAMwAtAGIAYwBhADUALQBhADcAZAAyADYAYQAwAGQANgA2ADAAYwA8AC8AQwBJAEQAPgA8AC8AQwBVAFMAVABPAE0AQQBUAFQAUgBJAEIAVQBUAEUAUwA+ADwAQwBIAEUAQwBLAFMAVQBNAD4ATABRADAAMQBUAEoAWQBUAHUAcgBjAD0APAAvAEMASABFAEMASwBTAFUATQA+ADwALwBEAEEAVABBAD4APAAvAFcAUgBNAEgARQBBAEQARQBSAD4A</mspr:pro>
+   </ContentProtection>
+   <ContentProtection schemeIdUri="urn:uuid:1077efec-c0b2-4d02-ace3-3c1e52e2fb4b">
+    <cenc:pssh>AAAANHBzc2gBAAAAEHfv7MCyTQKs4zweUuL7SwAAAAGe5n/oakKEuibxYi7tA1RPAAAAAA==</cenc:pssh>
+   </ContentProtection>
+   <SegmentTemplate duration="8" media="$RepresentationID$/$Number$.m4s?version=2" startNumber="0" initialization="$RepresentationID$/init.mp4?version=2"/>
+   <Representation id="hls_audio_stereo_eng/aac_96k" codecs="mp4a.40.2" audioSamplingRate="48000" startWithSAP="1" bandwidth="96000"></Representation>
+   <Representation id="hls_audio_stereo_eng/aac_192k" codecs="mp4a.40.2" audioSamplingRate="48000" startWithSAP="1" bandwidth="192000"></Representation>
+  </AdaptationSet>
+  <AdaptationSet contentType="image" mimeType="image/jpeg">
+    <SegmentTemplate duration="512" media="$RepresentationID$/$Number$.jpg?version=2" startNumber="1"/>
+    <Representation id="thumbnails/dash_tiles/small_16x9" width="2048" height="1152" bandwidth="14423">
+      <EssentialProperty schemeIdUri="http://dashif.org/guidelines/thumbnail_tile" value="8x8"/>
+    </Representation>
+  </AdaptationSet>
+ </Period>
+</MPD>
+
+
+Verifique de onde vem essa 058f6058-ebe2-4ea3-bca5-a7d26a0d660c e veja se é condizente ou se tem algo faltando. Antes disso na página do vídel é feita duas requisições:
+
+1:
+curl 'https://client-api.magine.com/api/apiql/v2' \
+  --compressed \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: application/json' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwiaWF0IjoxNzc0NjE4MDk4LCJ1c2VySWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwidXNlckNvdW50cnkiOiJCUiIsIm5vZ2VvIjpmYWxzZSwiZGVidWciOmZhbHNlLCJhbm9ueW1vdXMiOmZhbHNlLCJwcm9maWxlSWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0UFJGIn0.rUpFIEs8735Ai1xGHBAe3QqSbALjFUY00XmJgpLvyBCvb2zWwC66dTmJmzUB_5lFJpDpk1MLDC8aFhThIZH2MQ' \
+  -H 'Magine-AccessToken: 6dcea280-6cab-489e-bd11-95d41467bf43' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  --data-raw '{"query":"query {\n  viewer {\n    playbackSettings {\n      audioLang\n      subtitleLang\n      subtitlesEnabled\n    }\n  }\n}\n","variables":{}}'
+
+  response:
+  {"data":{"viewer":{"playbackSettings":null}}}
+
+  2:
+  curl 'https://client-api.magine.com/api/entitlement/v2/asset/058f6058-ebe2-4ea3-bca5-a7d26a0d660c' \
+  --compressed \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: */*' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwiaWF0IjoxNzc0NjE4MDk4LCJ1c2VySWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwidXNlckNvdW50cnkiOiJCUiIsIm5vZ2VvIjpmYWxzZSwiZGVidWciOmZhbHNlLCJhbm9ueW1vdXMiOmZhbHNlLCJwcm9maWxlSWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0UFJGIn0.rUpFIEs8735Ai1xGHBAe3QqSbALjFUY00XmJgpLvyBCvb2zWwC66dTmJmzUB_5lFJpDpk1MLDC8aFhThIZH2MQ' \
+  -H 'Magine-AccessToken: 6dcea280-6cab-489e-bd11-95d41467bf43' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  --data-raw '{}'
+
+  response:
+  {"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJhbm9ueW1vdXMiOmZhbHNlLCJhbGxvd2VkQ291bnRyaWVzIjpbIkJSIl0sIm1hcmtldElkcyI6WyJCUiJdLCJleHAiOjE3NzQ2NjM5NjksImFkcyI6ZmFsc2UsImlhdCI6MTc3NDYyMDc2OSwic3ViIjoiQzRRSDlWNTVNOUdQSEIyUklNWTBGUklLNFVTUiIsInVzZXJJZCI6IkM0UUg5VjU1TTlHUEhCMlJJTVkwRlJJSzRVU1IiLCJpc3MiOiJmaWxtaWNjYSIsIm9mZmxpbmVFeHBpcmF0aW9uIjoxNzc3MjEyNzY5LCJ1c2VyVGFncyI6W10sIm9mZmVySWQiOiJFSFdLRUM1RUhBVE5ZQzVTMkxKNkVENDIxT0ZSIiwiYXNzZXRJZCI6IjA1OGY2MDU4LWViZTItNGVhMy1iY2E1LWE3ZDI2YTBkNjYwYyJ9.MDbp5sBCbEplbefVcd8Bk_u3eIvDwoC69JDPzC0a_wfwjz7U8goG9X8rWVbocdL0J-0BDswepmeOryVaYE4f6A"}
+

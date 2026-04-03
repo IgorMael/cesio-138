@@ -17,6 +17,7 @@ export interface ElectronAPI {
     getGLBID: (partition: string) => Promise<string | null>;
     getProviderToken: (partition: string, provider: string) => Promise<string | null>;
     getAll: (partition: string) => Promise<Array<{ name: string; domain: string; value: string }>>;
+    getCookieValue: (partition: string, url: string, name: string) => Promise<string | null>;
   };
   shell: {
     openPath: (filePath: string) => Promise<void>;
@@ -63,6 +64,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getGLBID: (partition: string) => ipcRenderer.invoke('cookies:getGLBID', partition),
     getProviderToken: (partition: string, provider: string) => ipcRenderer.invoke('cookies:getProviderToken', partition, provider),
     getAll: (partition: string) => ipcRenderer.invoke('cookies:getAll', partition),
+    getCookieValue: (partition: string, url: string, name: string) => ipcRenderer.invoke('cookies:getCookieValue', partition, url, name),
   },
   shell: {
     openPath: (filePath: string) => ipcRenderer.invoke('shell:openPath', filePath),

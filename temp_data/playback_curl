@@ -1,0 +1,28 @@
+curl 'https://client-api.magine.com/api/playback/v1/preflight/asset/058f6058-ebe2-4ea3-bca5-a7d26a0d660c' \
+  --compressed \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: */*' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'Magine-Play-DeviceId: 5bIYblIAhfj_kM-gtE_O9' \
+  -H 'Magine-Play-DeviceModel: firefox 149.0 / windows 10' \
+  -H 'Magine-Play-DevicePlatform: firefox' \
+  -H 'Magine-Play-DeviceType: web' \
+  -H 'Magine-Play-DRM: widevine' \
+  -H 'Magine-Play-Protocol: dashs' \
+  -H 'Magine-Play-EntitlementId: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJhbm9ueW1vdXMiOmZhbHNlLCJhbGxvd2VkQ291bnRyaWVzIjpbIkJSIl0sIm1hcmtldElkcyI6WyJCUiJdLCJleHAiOjE3NzQ2NjIxNzUsImFkcyI6ZmFsc2UsImlhdCI6MTc3NDYxODk3NSwic3ViIjoiQzRRSDlWNTVNOUdQSEIyUklNWTBGUklLNFVTUiIsInVzZXJJZCI6IkM0UUg5VjU1TTlHUEhCMlJJTVkwRlJJSzRVU1IiLCJpc3MiOiJmaWxtaWNjYSIsIm9mZmxpbmVFeHBpcmF0aW9uIjoxNzc3MjEwOTc1LCJ1c2VyVGFncyI6W10sIm9mZmVySWQiOiJFSFdLRUM1RUhBVE5ZQzVTMkxKNkVENDIxT0ZSIiwiYXNzZXRJZCI6IjA1OGY2MDU4LWViZTItNGVhMy1iY2E1LWE3ZDI2YTBkNjYwYyJ9.vjRkToxElRbohalkfUldGiYN5UHM1MNltuZ6HHNwbxakmWDetHIxoMy8vzs-4KMUk0F3RNTuhnTKv-_TyUr9zQ' \
+  -H 'Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwiaWF0IjoxNzc0NjE4MDk4LCJ1c2VySWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0VVNSIiwidXNlckNvdW50cnkiOiJCUiIsIm5vZ2VvIjpmYWxzZSwiZGVidWciOmZhbHNlLCJhbm9ueW1vdXMiOmZhbHNlLCJwcm9maWxlSWQiOiJDNFFIOVY1NU05R1BIQjJSSU1ZMEZSSUs0UFJGIn0.rUpFIEs8735Ai1xGHBAe3QqSbALjFUY00XmJgpLvyBCvb2zWwC66dTmJmzUB_5lFJpDpk1MLDC8aFhThIZH2MQ' \
+  -H 'Magine-AccessToken: 6dcea280-6cab-489e-bd11-95d41467bf43' \
+  -H 'Content-Type: text/plain;charset=UTF-8' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  --data-raw '{}'
+
+  RESPONSE
+
+  {"playlist":"https://media-filmicca.partner.maginepro.com/mediaconvert/058f6058-ebe2-4ea3-bca5-a7d26a0d660c/AccurateDTManifest.mpd?version=2","license":"https://client-api.magine.com/api/playback/v1/widevine/license","offlineLicense":"https://client-api.magine.com/api/playback/v1/widevine/license/offline","heartbeat":"https://client-api.magine.com/api/playback/v1/heartbeat","headers":{"Magine-Play-Protocol":"dashs","Magine-Play-DevicePlatform":"firefox","Magine-Play-DeviceId":"5bIYblIAhfj_kM-gtE_O9","Magine-Play-Session":"3eb29743-ac28-4aba-9351-7ca11a85a28e","Magine-Play-DeviceModel":"firefox 149.0 / windows 10","Magine-Play-DRM":"widevine","Magine-Play-DeviceType":"web","Magine-Play-EntitlementId":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJhbm9ueW1vdXMiOmZhbHNlLCJhbGxvd2VkQ291bnRyaWVzIjpbIkJSIl0sIm1hcmtldElkcyI6WyJCUiJdLCJleHAiOjE3NzQ2NjIxNzUsImFkcyI6ZmFsc2UsImlhdCI6MTc3NDYxODk3NSwic3ViIjoiQzRRSDlWNTVNOUdQSEIyUklNWTBGUklLNFVTUiIsInVzZXJJZCI6IkM0UUg5VjU1TTlHUEhCMlJJTVkwRlJJSzRVU1IiLCJpc3MiOiJmaWxtaWNjYSIsIm9mZmxpbmVFeHBpcmF0aW9uIjoxNzc3MjEwOTc1LCJ1c2VyVGFncyI6W10sIm9mZmVySWQiOiJFSFdLRUM1RUhBVE5ZQzVTMkxKNkVENDIxT0ZSIiwiYXNzZXRJZCI6IjA1OGY2MDU4LWViZTItNGVhMy1iY2E1LWE3ZDI2YTBkNjYwYyJ9.vjRkToxElRbohalkfUldGiYN5UHM1MNltuZ6HHNwbxakmWDetHIxoMy8vzs-4KMUk0F3RNTuhnTKv-_TyUr9zQ"}}

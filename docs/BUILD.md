@@ -131,6 +131,13 @@ Remove-Item "$env:TEMP\nm3u8.zip", "$env:TEMP\nm3u8" -Recurse -Force
 # shaka-packager
 Invoke-WebRequest "https://github.com/shaka-project/shaka-packager/releases/latest/download/packager-win-x64.exe" -OutFile "$bin\shaka-packager.exe" -UseBasicParsing
 
+# mp4decrypt (Bento4)
+$bento4Ver = "1-6-0-641"
+Invoke-WebRequest "https://www.bok.net/Bento4/binaries/Bento4-SDK-$bento4Ver.x86_64-microsoft-win32.zip" -OutFile "$env:TEMP\bento4.zip" -UseBasicParsing
+Expand-Archive "$env:TEMP\bento4.zip" -DestinationPath "$env:TEMP\bento4" -Force
+Get-ChildItem "$env:TEMP\bento4" -Recurse -Filter "mp4decrypt.exe" | Select-Object -First 1 | Copy-Item -Destination "$bin\mp4decrypt.exe"
+Remove-Item "$env:TEMP\bento4.zip", "$env:TEMP\bento4" -Recurse -Force
+
 # ffmpeg
 Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile "$env:TEMP\ffmpeg.zip" -UseBasicParsing
 Expand-Archive "$env:TEMP\ffmpeg.zip" -DestinationPath "$env:TEMP\ffmpeg-win" -Force
@@ -144,7 +151,7 @@ Remove-Item "$env:TEMP\ffmpeg.zip", "$env:TEMP\ffmpeg-win" -Recurse -Force
 ```powershell
 $src = "c:\Users\igorm\Desktop\gdown\release\win-unpacked\resources\app-data\bin"
 $dst = "c:\Users\igorm\Desktop\gdown\app-data\bin"
-Copy-Item "$src\N_m3u8DL-RE.exe", "$src\shaka-packager.exe", "$src\ffmpeg.exe", "$src\ffprobe.exe" $dst
+Copy-Item "$src\N_m3u8DL-RE.exe", "$src\shaka-packager.exe", "$src\mp4decrypt.exe", "$src\ffmpeg.exe", "$src\ffprobe.exe" $dst
 ```
 
 ### Step 6 — Build the Electron app

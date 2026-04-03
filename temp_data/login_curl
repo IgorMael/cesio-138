@@ -1,0 +1,22 @@
+curl 'https://client-api.magine.com/api/login/v2/auth/email' \
+  --compressed \
+  -X POST \
+  -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:149.0) Gecko/20100101 Firefox/149.0' \
+  -H 'Accept: application/json' \
+  -H 'Accept-Language: en-US,en;q=0.9' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://assista.filmicca.com.br/' \
+  -H 'Magine-AccessToken: 6dcea280-6cab-489e-bd11-95d41467bf43' \
+  -H 'Content-Type: application/json' \
+  -H 'mdm-client-name: web' \
+  -H 'mdm-client-version: 16.1.2' \
+  -H 'Origin: https://assista.filmicca.com.br' \
+  -H 'Connection: keep-alive' \
+  -H 'Sec-Fetch-Dest: empty' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  -H 'Priority: u=4' \
+  -H 'Pragma: no-cache' \
+  -H 'Cache-Control: no-cache' \
+  -H 'TE: trailers' \
+  --data-raw '{"identity":"igormael@gmail.com","accessKey":"ftw4hma*hyh-fvb3FMK"}'

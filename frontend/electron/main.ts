@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow: BrowserWindow | null = null;
 let pythonBridge: PythonBridge | null = null;
+let filmiccaToken: string | null = null;
 
 const isDev = !app.isPackaged;
 
@@ -20,6 +21,7 @@ const SETTINGS_DEFAULTS = {
   includeSubs: true,
   multiThread: true,
   manualToken: '',
+  lastProvider: 'globoplay',
 };
 
 function getSettingsPath(): string {
@@ -192,6 +194,24 @@ ipcMain.handle('cookies:getProviderToken', async (_event, partitionName: string,
       if (lt) return lt.value;
     }
 
+    if (provider === 'filmicca') {
+      // Filmicca uses JWT from Magine API, captured via webRequest interception
+      return filmiccaToken;
+    }
+
+    if (provider === 'looke') {
+      // Looke uses cookie-based auth: .AspNetCore.Cookies + _X_LOOKE
+      const urls = ['https://looke.com.br'];
+      for (const url of urls) {
+        const aspCookies = await ses.cookies.get({ url, name: '.AspNetCore.Cookies' });
+        if (aspCookies.length > 0) return aspCookies[0].value;
+      }
+      // Fallback: search all cookies
+      const allCookies = await ses.cookies.get({});
+      const aspCookie = allCookies.find((c) => c.name === '.AspNetCore.Cookies' && c.domain?.includes('looke'));
+      if (aspCookie) return aspCookie.value;
+    }
+
     return null;
   } catch {
     return null;
@@ -206,6 +226,21 @@ ipcMain.handle('cookies:getAll', async (_event, partitionName: string) => {
     return cookies.map((c) => ({ name: c.name, domain: c.domain, value: c.value.substring(0, 20) + '...' }));
   } catch {
     return [];
+  }
+});
+
+// Get a specific cookie value by name and URL
+ipcMain.handle('cookies:getCookieValue', async (_event, partitionName: string, url: string, name: string) => {
+  try {
+    const ses = session.fromPartition(partitionName);
+    const cookies = await ses.cookies.get({ url, name });
+    if (cookies.length > 0) return cookies[0].value;
+    // Fallback: search all cookies by name
+    const allCookies = await ses.cookies.get({});
+    const found = allCookies.find((c) => c.name === name);
+    return found ? found.value : null;
+  } catch {
+    return null;
   }
 });
 
@@ -304,6 +339,18 @@ function setupWebviewSession() {
     const allowed = ['media', 'fullscreen', 'pointerLock', 'clipboard-read', 'clipboard-sanitized-write'];
     callback(allowed.includes(permission));
   });
+
+  // Intercept Filmicca/Magine API requests to capture the JWT auth token
+  ses.webRequest.onBeforeSendHeaders(
+    { urls: ['https://client-api.magine.com/*'] },
+    (details, callback) => {
+      const auth = details.requestHeaders['Authorization'] || details.requestHeaders['authorization'];
+      if (auth && typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 50) {
+        filmiccaToken = auth.slice(7);
+      }
+      callback({ requestHeaders: details.requestHeaders });
+    },
+  );
 }
 
 // ─── App Lifecycle ───────────────────────────────────────────────────────────

@@ -16,8 +16,10 @@ from backend.config import (
     OUTPUT_FORMAT,
     INCLUDE_SUBS,
     MULTI_THREAD,
+    MP4DECRYPT,
     SHAKA_PACKAGER,
     TMP_DIR,
+    USER_AGENT,
     WVD_PATH,
 )
 from backend.drm.pssh import extract_pssh_from_mpd
@@ -99,8 +101,14 @@ def download(
 
         cache = load_key_cache()
         if mpd_url in cache:
-            _log("[+] Using cached decryption key", emit)
-            key_args = ["--key", cache[mpd_url]]
+            _log("[+] Using cached decryption key(s)", emit)
+            cached = cache[mpd_url]
+            # Support both old (single string) and new (list) cache formats
+            if isinstance(cached, list):
+                for k in cached:
+                    key_args += ["--key", k]
+            else:
+                key_args = ["--key", cached]
         else:
             req_headers = auth.request_headers()
             pssh = extract_pssh_from_mpd(mpd_url, req_headers)
@@ -124,9 +132,10 @@ def download(
                         emit({"event": "error", "message": msg})
                     raise RuntimeError(msg)
                 _log(f"[+] Keys: {keys}", emit)
-                cache[mpd_url] = keys[0]
+                cache[mpd_url] = keys
                 save_key_cache(cache)
-                key_args = ["--key", keys[0]]
+                for k in keys:
+                    key_args += ["--key", k]
 
         if emit:
             emit({"event": "progress", "stage": "drm_keys", "percent": 100})
@@ -144,24 +153,44 @@ def download(
         _log("[*] Downloading subtitle files...", emit)
         sub_tmp_dir.mkdir(parents=True, exist_ok=True)
 
+        # 4a. Download external subtitles (e.g., Looke VTT files not in MPD)
+        if hasattr(video, 'get_external_subtitles'):
+            ext_subs = video.get_external_subtitles()
+            for sub_info in ext_subs:
+                lang = sub_info.get("lang", "und")
+                url = sub_info.get("url", "")
+                if not url:
+                    continue
+                ext = Path(url.split("?")[0]).suffix or ".vtt"
+                sub_path = sub_tmp_dir / f"{filename}.{lang}{ext}"
+                try:
+                    _log(f"[*] Downloading external subtitle: {lang}", emit)
+                    import httpx as _httpx
+                    r = _httpx.get(url, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=60)
+                    r.raise_for_status()
+                    sub_path.write_bytes(r.content)
+                    sub_files.append(sub_path)
+                    _log(f"[+] External subtitle saved: {sub_path.name}", emit)
+                except Exception as e:
+                    _log(f"[!] Failed to download {lang} subtitle: {e}", emit)
+
+        # 4b. Try MPD-embedded subtitles via N_m3u8DL-RE
+        existing_sub_names = {f.name for f in sub_files}
         sub_cmd = [
             N_M3U8DL_RE, mpd_url,
             "--save-name", filename,
             "--save-dir", str(sub_tmp_dir),
             "--tmp-dir", str(TMP_DIR),
             "--sub-only",
-            "--decryption-engine", "SHAKA_PACKAGER",
-            "--decryption-binary-path", SHAKA_PACKAGER,
         ]
         sub_cmd += auth.get_download_headers()
         if multi_thread:
             sub_cmd += ["-mt"]
-        sub_cmd += key_args
 
         try:
             subprocess.run(sub_cmd, capture_output=True, text=True, timeout=120)
             for f in sub_tmp_dir.iterdir():
-                if f.is_file() and f.suffix.lower() in _SUB_EXTS:
+                if f.is_file() and f.suffix.lower() in _SUB_EXTS and f.name not in existing_sub_names:
                     sub_files.append(f)
             if sub_files:
                 _log(f"[+] Found {len(sub_files)} subtitle file(s)", emit)
@@ -199,10 +228,10 @@ def download(
         "--save-dir", final_dir,
         "--tmp-dir", str(TMP_DIR),
         "--select-video", "best",
-        "--select-audio", "best",
+        "--select-audio", "all",
         "--mux-after-done", f"format={out_fmt}",
-        "--decryption-engine", "SHAKA_PACKAGER",
-        "--decryption-binary-path", SHAKA_PACKAGER,
+        "--decryption-engine", "MP4DECRYPT",
+        "--decryption-binary-path", MP4DECRYPT,
     ]
 
     # Provider-specific download headers (e.g., Globoplay needs Bearer token, Mubi uses signed URLs)

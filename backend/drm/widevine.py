@@ -35,6 +35,25 @@ def get_widevine_keys(
     cdm = Cdm.from_device(device)
     session_id = cdm.open()
     try:
+        # Try fetching a service certificate first (some servers require it).
+        # The browser always does this exchange before the real license request.
+        try:
+            cert_challenge = b"\x08\x04"
+            cert_resp = httpx.post(
+                license_url, content=cert_challenge, headers=license_headers,
+            )
+            cert_resp.raise_for_status()
+            cert_data = cert_resp.content
+            # If the response is JSON-wrapped, extract the inner data
+            ct = cert_resp.headers.get("content-type", "")
+            if "json" in ct:
+                body = cert_resp.json()
+                if "license" in body:
+                    cert_data = b64decode(body["license"])
+            cdm.set_service_certificate(session_id, cert_data)
+        except Exception:
+            pass  # Not all servers support/require service certificates
+
         challenge = cdm.get_license_challenge(session_id, PSSH(pssh))
         resp = httpx.post(license_url, content=challenge, headers=license_headers)
         resp.raise_for_status()

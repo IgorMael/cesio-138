@@ -1,4 +1,4 @@
-export type ProviderId = 'globoplay' | 'mubi';
+export type ProviderId = 'globoplay' | 'mubi' | 'filmicca' | 'looke';
 
 export interface ProviderConfig {
   id: ProviderId;
@@ -23,6 +23,20 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     faviconUrl: 'https://mubi.com/favicon.ico',
     videoUrlRegex: /mubi\.com\/(?:\w{2}\/)?films\/([^/?\s]+)/,
   },
+  filmicca: {
+    id: 'filmicca',
+    name: 'Filmicca',
+    homeUrl: 'https://assista.filmicca.com.br',
+    faviconUrl: 'https://images.eu-west-1.prod.magine.com/i/filmicca/l/023b249d-4b5f-4b6e-a983-5f6a35ed9a4d.png',
+    videoUrlRegex: /filmicca\.com\.br\/watch\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/,
+  },
+  looke: {
+    id: 'looke',
+    name: 'Looke',
+    homeUrl: 'https://looke.com.br',
+    faviconUrl: 'https://looke.com.br/content/images/icon_small.png',
+    videoUrlRegex: /looke\.com\.br\/detalhes\/(\d+)/,
+  },
 };
 
 export interface ElectronAPI {
@@ -42,6 +56,7 @@ export interface ElectronAPI {
     getGLBID: (partition: string) => Promise<string | null>;
     getProviderToken: (partition: string, provider: string) => Promise<string | null>;
     getAll: (partition: string) => Promise<Array<{ name: string; domain: string; value: string }>>;
+    getCookieValue: (partition: string, url: string, name: string) => Promise<string | null>;
   };
   shell: {
     openPath: (filePath: string) => Promise<void>;
@@ -102,6 +117,7 @@ export interface AppSettings {
   includeSubs: boolean;
   multiThread: boolean;
   manualToken: string;
+  lastProvider: ProviderId;
 }
 
 declare global {
