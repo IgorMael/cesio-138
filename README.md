@@ -85,15 +85,6 @@ Produces a self-contained package in `release/`:
 - **Linux**: `Cesio-138-x.x.x.AppImage` + `cesio-138-x.x.x.tar.gz`
 - **Windows**: `Cesio-138-Setup-x.x.x.exe` + portable `.exe`
 
-### Both platforms via GitHub Actions
-
-Push a tag to trigger the CI workflow, which builds natively on both `ubuntu-22.04` and `windows-latest`:
-
-```bash
-git tag v1.0.0
-git push origin master --tags
-```
-
 Artifacts are attached to a draft GitHub Release automatically.
 
 ## Configuration
@@ -103,15 +94,6 @@ Artifacts are attached to a draft GitHub Release automatically.
 | `device.wvd` | Widevine CDM — required, not committed |
 | `backend/config.py` | Binary paths, output format, user-agent |
 | `frontend/electron-builder.yml` | Packaging targets and extra resources |
-
-Output files go to the `output/` directory (gitignored).
-
-## Gitignored (never committed)
-
-- `device.wvd`, `cdm/` — CDM keys
-- `output/`, `tmp/`, `.keycache/` — runtime artifacts
-- `app-data/`, `release/` — build outputs
-- `venv/`, `frontend/node_modules/` — dependencies
 
 ## License
 
