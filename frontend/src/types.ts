@@ -1,4 +1,4 @@
-export type ProviderId = 'globoplay' | 'mubi' | 'filmicca' | 'looke';
+export type ProviderId = 'globoplay' | 'mubi' | 'filmicca' | 'looke' | 'spcine';
 
 export interface ProviderConfig {
   id: ProviderId;
@@ -37,6 +37,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     faviconUrl: 'https://looke.com.br/content/images/icon_small.png',
     videoUrlRegex: /looke\.com\.br\/detalhes\/(\d+)/,
   },
+  spcine: {
+    id: 'spcine',
+    name: 'Spcine Play',
+    homeUrl: 'https://www.spcineplay.com.br',
+    faviconUrl: 'https://d14z5zgripclfw.cloudfront.net/account351-i1342/favicon-1706622797.png',
+    videoUrlRegex: /spcineplay\.com\.br\/videos\/(\d+)/,
+  },
 };
 
 export interface ElectronAPI {
@@ -70,6 +77,10 @@ export interface ElectronAPI {
   settings: {
     load: () => Promise<AppSettings>;
     save: (settings: AppSettings) => Promise<void>;
+  };
+  downloads: {
+    load: () => Promise<unknown[]>;
+    save: (downloads: unknown[]) => Promise<void>;
   };
   wvd: {
     check: () => Promise<boolean>;

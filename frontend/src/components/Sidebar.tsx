@@ -11,7 +11,7 @@ interface SidebarProps {
   onToggleDownloads: () => void;
 }
 
-const PROVIDER_ORDER: ProviderId[] = ['globoplay', 'mubi', 'filmicca', 'looke'];
+const PROVIDER_ORDER: ProviderId[] = ['globoplay', 'mubi', 'filmicca', 'looke', 'spcine'];
 
 export function Sidebar({
   activeView,

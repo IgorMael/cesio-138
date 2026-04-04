@@ -212,6 +212,23 @@ ipcMain.handle('cookies:getProviderToken', async (_event, partitionName: string,
       if (aspCookie) return aspCookie.value;
     }
 
+    if (provider === 'spcine') {
+      // Spcine needs all cookies for the domain (session, tid, device_id, etc.)
+      const urls = ['https://www.spcineplay.com.br', 'https://spcineplay.com.br'];
+      for (const url of urls) {
+        const cookies = await ses.cookies.get({ url });
+        if (cookies.length > 0) {
+          return cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+        }
+      }
+      // Fallback: search all cookies for the domain
+      const allCookies = await ses.cookies.get({});
+      const spcineCookies = allCookies.filter((c) => c.domain?.includes('spcineplay'));
+      if (spcineCookies.length > 0) {
+        return spcineCookies.map((c) => `${c.name}=${c.value}`).join('; ');
+      }
+    }
+
     return null;
   } catch {
     return null;
@@ -271,6 +288,29 @@ ipcMain.handle('app:getDownloadsPath', () => {
 ipcMain.handle('settings:load', () => loadSettings());
 ipcMain.handle('settings:save', (_event, settings: Record<string, unknown>) => {
   saveSettings(settings);
+});
+
+// ─── Download History Persistence ───────────────────────────────────────────
+
+function getDownloadHistoryPath(): string {
+  return path.join(app.getPath('userData'), 'download-history.json');
+}
+
+ipcMain.handle('downloads:load', (): unknown[] => {
+  try {
+    const raw = fs.readFileSync(getDownloadHistoryPath(), 'utf-8');
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle('downloads:save', (_event, downloads: unknown[]) => {
+  try {
+    fs.writeFileSync(getDownloadHistoryPath(), JSON.stringify(downloads), 'utf-8');
+  } catch {
+    // Ignore write errors
+  }
 });
 
 // ─── Device WVD Management ───────────────────────────────────────────────────

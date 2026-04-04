@@ -107,4 +107,5 @@ PROVIDER_PATTERNS = {
     "mubi": re.compile(r"mubi\.com/(?:\w{2}/)?films/([^/\s?]+)"),
     "filmicca": re.compile(r"filmicca\.com\.br/watch/([0-9a-f-]{36})"),
     "looke": re.compile(r"looke\.com\.br/detalhes/(\d+)"),
+    "spcine": re.compile(r"spcineplay\.com\.br/videos/(\d+)"),
 }

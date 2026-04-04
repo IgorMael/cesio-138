@@ -22,6 +22,7 @@ from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
 from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
 from backend.providers.looke import LookeAuth, LookeVideo
+from backend.providers.spcine import SpcineAuth, SpcineVideo
 
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -63,6 +64,11 @@ def create_auth(provider: str, token: str = "", email: str = "", password: str =
         if not token:
             auth.login()
         return auth
+    if provider == "spcine":
+        auth = SpcineAuth(token=token)
+        if not token:
+            auth.login()
+        return auth
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -75,6 +81,8 @@ def create_video(provider: str, url: str, auth):
         return FilmiccaVideo(url, auth)
     if provider == "looke":
         return LookeVideo(url, auth)
+    if provider == "spcine":
+        return SpcineVideo(url, auth)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -102,6 +110,8 @@ def run_cli(video_url: str):
         token = os.environ.get("FILMICCA_TOKEN", "") or token
     elif provider == "looke":
         token = os.environ.get("LOOKE_TOKEN", "") or token
+    elif provider == "spcine":
+        token = os.environ.get("SPCINE_TOKEN", "") or token
 
     extra = {}
     if provider == "looke":

@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Download, VideoMetadata } from '../types';
 import { debug } from '../debug';
+
+// Statuses that are "in progress" and should be marked as failed on load
+const IN_PROGRESS_STATUSES: Download['status'][] = [
+  'queued', 'fetching_info', 'drm_keys', 'downloading', 'muxing',
+];
 
 let downloadCounter = 0;
 
@@ -9,7 +14,31 @@ export function useDownloads(
   pythonSubscribe: (cb: (data: Record<string, unknown>) => void) => () => void,
 ) {
   const [downloads, setDownloads] = useState<Download[]>([]);
+  const persistTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // ── Persist on change (debounced) ────────────────────────────────────────
+  const persist = useCallback((list: Download[]) => {
+    if (persistTimeout.current) clearTimeout(persistTimeout.current);
+    persistTimeout.current = setTimeout(() => {
+      window.electronAPI?.downloads.save(list as unknown[]);
+    }, 500);
+  }, []);
+
+  // ── Load history on mount ────────────────────────────────────────────────
+  useEffect(() => {
+    window.electronAPI?.downloads.load().then((raw) => {
+      if (!Array.isArray(raw) || raw.length === 0) return;
+      const restored = (raw as Download[]).map((d) => {
+        if (IN_PROGRESS_STATUSES.includes(d.status)) {
+          return { ...d, status: 'error' as const, error: 'Interrompido (app fechado)' };
+        }
+        return d;
+      });
+      setDownloads(restored);
+    });
+  }, []);
+
+  // ── Python event subscription ────────────────────────────────────────────
   useEffect(() => {
     const unsub = pythonSubscribe((data) => {
       const id = data.id as string | undefined;
@@ -61,12 +90,13 @@ export function useDownloads(
         }
 
         updated[idx] = dl;
+        persist(updated);
         return updated;
       });
     });
 
     return unsub;
-  }, [pythonSubscribe]);
+  }, [pythonSubscribe, persist]);
 
   const startDownload = useCallback(
     (url: string, token: string, settings?: { outputDir?: string; outputFormat?: string; includeSubs?: boolean; multiThread?: boolean }, metadata?: VideoMetadata, extra?: Record<string, string>) => {
@@ -84,7 +114,11 @@ export function useDownloads(
         metadata: metadata || undefined,
       };
 
-      setDownloads((prev) => [newDownload, ...prev]);
+      setDownloads((prev) => {
+        const next = [newDownload, ...prev];
+        persist(next);
+        return next;
+      });
 
       debug.log('download', `queued [${id}]: ${url}`, { token: token.substring(0, 12) + '...', metadata });
 
@@ -103,16 +137,24 @@ export function useDownloads(
 
       return id;
     },
-    [pythonSend],
+    [pythonSend, persist],
   );
 
   const removeDownload = useCallback((id: string) => {
-    setDownloads((prev) => prev.filter((d) => d.id !== id));
-  }, []);
+    setDownloads((prev) => {
+      const next = prev.filter((d) => d.id !== id);
+      persist(next);
+      return next;
+    });
+  }, [persist]);
 
   const clearCompleted = useCallback(() => {
-    setDownloads((prev) => prev.filter((d) => d.status !== 'done' && d.status !== 'error'));
-  }, []);
+    setDownloads((prev) => {
+      const next = prev.filter((d) => d.status !== 'done' && d.status !== 'error');
+      persist(next);
+      return next;
+    });
+  }, [persist]);
 
   return { downloads, startDownload, removeDownload, clearCompleted };
 }

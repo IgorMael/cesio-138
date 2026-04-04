@@ -91,6 +91,8 @@ jobs:
             --hidden-import backend.providers.globoplay \
             --hidden-import backend.providers.filmicca \
             --hidden-import backend.providers.mubi \
+            --hidden-import backend.providers.looke \
+            --hidden-import backend.providers.spcine \
             --hidden-import backend.drm.widevine \
             --hidden-import backend.drm.pssh \
             --hidden-import backend.cache \

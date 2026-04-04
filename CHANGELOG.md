@@ -4,6 +4,25 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [1.5.0] — 2026-04-04
+
+### Added
+- **Spcine Play provider** (`spcineplay.com.br`) — full support for EiTV Cloud platform:
+  - Cookie-based auth via embedded browser (all domain cookies captured, not just session)
+  - Automatic detection of content type: Widevine DASH vs AES-128 HLS
+  - MPD URL, HLS URL, title, and Widevine entitlement token extracted from server-rendered HTML
+  - Session cookies passed as download headers for site-proxied HLS playlists
+  - License auth via `Authorization: <JWT>` header to `spcine.drm.eitvcloud.com`
+- **Download history persistence** — download list is now saved to disk and restored on next launch:
+  - Items are only removed when explicitly deleted or cleared via "Clear Completed"
+  - Downloads interrupted by closing the app are marked as failed with a clear message
+
+### Fixed
+- GitHub Actions build: `package-lock.json` sync with updated dependencies (`npm install` regenerated)
+- GitHub Actions build: missing `looke` and `spcine` providers in PyInstaller hidden imports
+
+---
+
 ## [1.4.0] — 2026-04-03
 
 ### Added

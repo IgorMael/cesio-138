@@ -32,6 +32,10 @@ export interface ElectronAPI {
     load: () => Promise<Record<string, unknown>>;
     save: (settings: Record<string, unknown>) => Promise<void>;
   };
+  downloads: {
+    load: () => Promise<unknown[]>;
+    save: (downloads: unknown[]) => Promise<void>;
+  };
   wvd: {
     check: () => Promise<boolean>;
     import: () => Promise<{ success: boolean; error?: string }>;
@@ -78,6 +82,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   settings: {
     load: () => ipcRenderer.invoke('settings:load'),
     save: (settings: Record<string, unknown>) => ipcRenderer.invoke('settings:save', settings),
+  },
+  downloads: {
+    load: () => ipcRenderer.invoke('downloads:load'),
+    save: (downloads: unknown[]) => ipcRenderer.invoke('downloads:save', downloads),
   },
   wvd: {
     check: () => ipcRenderer.invoke('wvd:check'),
