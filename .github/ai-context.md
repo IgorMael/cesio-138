@@ -16,6 +16,7 @@ It supports multiple streaming providers via a modular architecture.
 | DRM/Widevine reference | [docs/REFERENCE.md](../../docs/REFERENCE.md) |
 | CDM extraction guide | [docs/CDM_EXTRACTION.md](../../docs/CDM_EXTRACTION.md) |
 | Build instructions | [docs/BUILD.md](../../docs/BUILD.md) |
+| Tools module | [docs/tools/TRIM.md](../../docs/tools/TRIM.md), [docs/tools/BURN_SUBS.md](../../docs/tools/BURN_SUBS.md) |
 
 ## Provider-Specific Documentation
 

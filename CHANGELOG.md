@@ -4,6 +4,36 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [1.7.0] — 2026-04-04
+
+### Added
+- **Burn Subtitles tool** — hardcodes a subtitle track directly into the video frames:
+  - Automatically probes audio and subtitle streams after selecting a file (MKV, MP4, TS, …)
+  - Two subtitle sources: **embedded track** (any codec extractable by ffmpeg: SRT, ASS, PGS…) or **external file** (SRT, ASS, SSA, VTT, SUB, …)
+  - Audio track selector — choose which audio track to keep in the output
+  - Re-encodes video with `libx264 -crf 18 -preset fast`; audio is stream-copied
+  - Real-time progress bar driven by ffmpeg time parsing
+  - Output placed alongside the source file with a `_hardcoded` suffix
+- **Tools component architecture** — tool implementations now live in `frontend/src/components/tools/` (one file per tool) for better scalability
+- **`tool:probe_tracks` IPC command** — probes audio/subtitle streams of any video file via ffprobe and returns metadata
+- **`tool:burn_subs` IPC command** — drives the burn pipeline with streaming `tool_log` / `tool_progress` / `tool_done` / `tool_error` events
+
+### Fixed
+- Settings panel footer showing outdated version (v1.4.0) and incomplete provider list (Globoplay, Mubi, Filmicca only) — now shows v1.7.0 and all five providers
+
+---
+
+## [1.6.0] — 2026-05-17
+
+### Added
+- **Tools module** — new sidebar section for built-in video/audio utilities, designed to be extended with future tools:
+  - **Trim Video** — remove seconds from the start and/or end of any video file using ffmpeg stream-copy (lossless, fast). Supports any container (MKV, MP4, TS, …). Output is placed alongside the source file with a `_trimmed` suffix.
+  - Scalable tool registry in `frontend/src/components/ToolsPanel.tsx` — adding a new tool requires only a React component + a backend IPC handler.
+- **`dialog.chooseFile` IPC** — file picker exposed to the renderer for selecting input files in tool UIs.
+- **`backend/tools/`** package — hosts standalone processing tools (`trim.py`). Each tool emits `tool_log`, `tool_progress`, `tool_done`, and `tool_error` IPC events.
+
+---
+
 ## [1.5.0] — 2026-04-04
 
 ### Added

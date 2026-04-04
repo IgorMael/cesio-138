@@ -1,16 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
 import { usePython } from './hooks/usePython'
 import { useDownloads } from './hooks/useDownloads'
+import { useToolJobs } from './hooks/useToolJobs'
 import { useCookies } from './hooks/useCookies'
 import { TitleBar } from './components/TitleBar'
 import { Sidebar } from './components/Sidebar'
 import { BrowserPanel } from './components/BrowserPanel'
 import { DownloadPanel } from './components/DownloadPanel'
 import { SettingsPanel } from './components/SettingsPanel'
+import { ToolsPanel } from './components/ToolsPanel'
 import type { AppSettings, ProviderId, VideoMetadata } from './types'
 import { PROVIDERS } from './types'
 
-type View = 'browse' | 'downloads' | 'settings';
+type View = 'browse' | 'downloads' | 'settings' | 'tools';
 
 const DEFAULT_SETTINGS: AppSettings = {
   outputDir: '',
@@ -58,6 +60,7 @@ export default function App() {
 
   const { send: pythonSend, subscribe: pythonSubscribe } = usePython();
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
+  const { toolJobs, startTrimJob, startBurnSubsJob, removeToolJob, clearCompletedToolJobs } = useToolJobs(pythonSend, pythonSubscribe);
   const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
 
   const handleDownload = async (url: string, metadata?: VideoMetadata) => {
@@ -98,6 +101,7 @@ export default function App() {
   const activeDownloads = downloads.filter(
     (d) => d.status !== 'done' && d.status !== 'error'
   ).length;
+  const activeToolJobs = toolJobs.filter((j) => j.status === 'running').length;
 
   const hasToken = !!(settings.manualToken || getTokenForProvider(activeProvider) || glbid);
 
@@ -112,7 +116,7 @@ export default function App() {
           activeProvider={activeProvider}
           onProviderChange={handleProviderChange}
           isProviderLoggedIn={isProviderLoggedIn}
-          activeDownloads={activeDownloads}
+          activeDownloads={activeDownloads + activeToolJobs}
           onToggleDownloads={() => setShowDownloads(!showDownloads)}
         />
 
@@ -132,11 +136,18 @@ export default function App() {
             <SettingsPanel settings={settings} onSettingsChange={handleSettingsChange} />
           )}
 
+          {activeView === 'tools' && (
+            <ToolsPanel onStartTrim={startTrimJob} onStartBurnSubs={startBurnSubsJob} />
+          )}
+
           {activeView === 'downloads' && (
             <DownloadPanel
               downloads={downloads}
+              toolJobs={toolJobs}
               onClearCompleted={clearCompleted}
+              onClearCompletedToolJobs={clearCompletedToolJobs}
               onRemove={removeDownload}
+              onRemoveToolJob={removeToolJob}
               expanded={true}
             />
           )}
@@ -145,8 +156,11 @@ export default function App() {
         {showDownloads && activeView === 'browse' && (
           <DownloadPanel
             downloads={downloads}
+            toolJobs={toolJobs}
             onClearCompleted={clearCompleted}
+            onClearCompletedToolJobs={clearCompletedToolJobs}
             onRemove={removeDownload}
+            onRemoveToolJob={removeToolJob}
             expanded={showDownloads}
             onClose={() => setShowDownloads(false)}
           />

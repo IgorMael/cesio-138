@@ -70,6 +70,7 @@ export interface ElectronAPI {
   };
   dialog: {
     chooseDir: () => Promise<string | null>;
+    chooseFile: (filters?: Array<{ name: string; extensions: string[] }>) => Promise<string | null>;
   };
   app: {
     getDownloadsPath: () => Promise<string>;
@@ -129,6 +130,22 @@ export interface AppSettings {
   multiThread: boolean;
   manualToken: string;
   lastProvider: ProviderId;
+}
+
+export type ToolId = 'trim' | 'burn_subs';
+
+export interface ToolJob {
+  id: string;
+  tool: ToolId;
+  label: string;    // display name, e.g. "Trim Video"
+  params: string;   // human-readable params summary
+  status: 'running' | 'done' | 'error';
+  progress: number; // 0-100
+  logs: string[];
+  outputPath?: string;
+  error?: string;
+  startedAt: number;
+  completedAt?: number;
 }
 
 declare global {

@@ -114,6 +114,8 @@ PYEOF
   --specpath "$SCRIPT_DIR/tmp" \
   --hidden-import backend.providers.globoplay \
   --hidden-import backend.providers.mubi \
+  --hidden-import backend.tools.trim \
+  --hidden-import backend.tools.burn_subs \
   --hidden-import backend.drm.widevine \
   --hidden-import backend.drm.pssh \
   --hidden-import backend.cache \

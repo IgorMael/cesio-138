@@ -281,6 +281,17 @@ ipcMain.handle('dialog:chooseDir', async () => {
   return result.filePaths[0];
 });
 
+ipcMain.handle('dialog:chooseFile', async (_event, filters?: Array<{ name: string; extensions: string[] }>) => {
+  if (!mainWindow) return null;
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile'],
+    title: 'Choose file',
+    filters: filters ?? [{ name: 'All files', extensions: ['*'] }],
+  });
+  if (result.canceled || result.filePaths.length === 0) return null;
+  return result.filePaths[0];
+});
+
 ipcMain.handle('app:getDownloadsPath', () => {
   return app.getPath('downloads');
 });

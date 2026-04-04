@@ -13,6 +13,9 @@ Desktop app for downloading DRM-protected video content from streaming platforms
 - Widevine CDM integration for DRM decryption
 - Smart filenames with show name, season/episode, and title
 - Rich download panel with status, logs, and progress
+- **Tools** — built-in video/audio manipulation utilities:
+  - **Trim Video** — remove seconds from start and/or end of any video file (stream-copy, lossless)
+  - **Burn Subtitles** — hardcode an embedded or external subtitle into the video frames (libx264 re-encode)
 - Native directory chooser for output folder
 - Dark theme with neon blue accent
 
@@ -23,6 +26,7 @@ cesio-138/
 ├── backend/              # Python backend (pywidevine, httpx, lxml)
 │   ├── providers/        # Platform-specific download logic
 │   ├── drm/              # PSSH parsing and Widevine license handling
+│   ├── tools/            # Standalone video/audio manipulation tools
 │   └── main.py           # JSONL IPC server
 ├── frontend/             # Electron + React + TypeScript
 │   ├── electron/         # Main process, preload, Python bridge

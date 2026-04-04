@@ -24,6 +24,7 @@ export interface ElectronAPI {
   };
   dialog: {
     chooseDir: () => Promise<string | null>;
+    chooseFile: (filters?: Array<{ name: string; extensions: string[] }>) => Promise<string | null>;
   };
   app: {
     getDownloadsPath: () => Promise<string>;
@@ -75,6 +76,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   dialog: {
     chooseDir: () => ipcRenderer.invoke('dialog:chooseDir'),
+    chooseFile: (filters?: Array<{ name: string; extensions: string[] }>) => ipcRenderer.invoke('dialog:chooseFile', filters),
   },
   app: {
     getDownloadsPath: () => ipcRenderer.invoke('app:getDownloadsPath'),

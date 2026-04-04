@@ -18,6 +18,8 @@ from typing import Optional
 
 from backend.config import PROVIDER_PATTERNS, INCLUDE_SUBS, MULTI_THREAD
 from backend.downloader import download
+from backend.tools.trim import trim_video
+from backend.tools.burn_subs import probe_tracks, burn_subtitle
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
 from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
@@ -211,6 +213,59 @@ def ipc_handle(command: dict):
         except Exception as e:
             ipc_send({"event": "error", "message": str(e), "id": download_id})
 
+    elif cmd == "tool:trim":
+        tool_id = command.get("id", "trim")
+        input_path = command.get("input_path", "")
+        trim_start = float(command.get("trim_start", 0))
+        trim_end = float(command.get("trim_end", 0))
+        output_path = command.get("output_path") or None
+
+        def emit(data: dict):
+            ipc_send({**data, "id": tool_id})
+
+        try:
+            result = trim_video(
+                input_path=input_path,
+                trim_start=trim_start,
+                trim_end=trim_end,
+                output_path=output_path,
+                emit=emit,
+            )
+            ipc_send({"event": "tool_done", "id": tool_id, "output_path": result})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
+    elif cmd == "tool:probe_tracks":
+        tool_id = command.get("id", "probe")
+        input_path = command.get("input_path", "")
+        try:
+            tracks = probe_tracks(input_path)
+            ipc_send({"event": "tool_tracks", "id": tool_id, **tracks})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
+    elif cmd == "tool:burn_subs":
+        tool_id = command.get("id", "burn")
+        input_path = command.get("input_path", "")
+        audio_stream_index = int(command.get("audio_stream_index", 0))
+        subtitle_source = command.get("subtitle_source", {})
+        output_path = command.get("output_path") or None
+
+        def emit(data: dict):
+            ipc_send({**data, "id": tool_id})
+
+        try:
+            result = burn_subtitle(
+                input_path=input_path,
+                audio_stream_index=audio_stream_index,
+                subtitle_source=subtitle_source,
+                output_path=output_path,
+                emit=emit,
+            )
+            ipc_send({"event": "tool_done", "id": tool_id, "output_path": result})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
     else:
         ipc_send({"event": "error", "message": f"Unknown command: {cmd}"})
 
@@ -228,8 +283,8 @@ def run_ipc():
             ipc_send({"event": "error", "message": f"Invalid JSON: {e}"})
             continue
 
-        # Run downloads in a thread so IPC loop stays responsive
-        if command.get("cmd") == "download":
+        # Run downloads and tools in a thread so IPC loop stays responsive
+        if command.get("cmd") in ("download", "tool:trim", "tool:probe_tracks", "tool:burn_subs"):
             t = threading.Thread(target=ipc_handle, args=(command,), daemon=True)
             t.start()
         else:

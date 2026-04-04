@@ -123,7 +123,10 @@ gdown/
 │   ├── PROJECT.md             # This file — architecture and decisions
 │   ├── REFERENCE.md           # Technical DRM reference
 │   ├── CDM_EXTRACTION.md      # CDM extraction guide
-│   └── EXTENDING.md           # Adding new streaming services
+│   ├── EXTENDING.md           # Adding new streaming services
+│   └── tools/
+│       ├── TRIM.md            # Trim Video tool documentation
+│       └── BURN_SUBS.md       # Burn Subtitles tool documentation
 ├── output/                    # Downloaded videos (gitignored)
 ├── tmp/                       # Temporary segments (gitignored)
 ├── .keycache/keys.json        # Cached keys (gitignored)
