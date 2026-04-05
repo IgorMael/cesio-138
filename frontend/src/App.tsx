@@ -137,7 +137,10 @@ export default function App() {
           )}
 
           {activeView === 'tools' && (
-            <ToolsPanel onStartTrim={startTrimJob} onStartBurnSubs={startBurnSubsJob} />
+            <ToolsPanel
+              onStartTrim={(f, s, e) => { startTrimJob(f, s, e); setShowDownloads(true); }}
+              onStartBurnSubs={(f, a, sub) => { startBurnSubsJob(f, a, sub); setShowDownloads(true); }}
+            />
           )}
 
           {activeView === 'downloads' && (
@@ -153,7 +156,7 @@ export default function App() {
           )}
         </main>
 
-        {showDownloads && activeView === 'browse' && (
+        {showDownloads && (activeView === 'browse' || activeView === 'tools') && (
           <DownloadPanel
             downloads={downloads}
             toolJobs={toolJobs}

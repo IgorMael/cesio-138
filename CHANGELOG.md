@@ -4,6 +4,22 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [1.7.2] — 2026-04-04
+
+### Fixed
+- Windows: fix subtitle-burning path escaping that caused ffmpeg to reject
+  subtitle file paths on Windows (convert subtitle path to POSIX and escape
+  the drive-colon so ffmpeg's `subtitles`/`ass` filters accept the path).
+- Burn Subtitles: improved robustness when using external SRT/ASS files and
+  clearer failure reporting when ffmpeg fails during the burn step.
+- UI: Activity panel now remains visible while using the Tools view and will
+  automatically open when a tool job is started.
+
+### Changed
+- Frontend version bumped to **v1.7.2** (Settings panel updated).
+
+---
+
 ## [1.7.0] — 2026-04-04
 
 ### Added

@@ -191,8 +191,11 @@ def burn_subtitle(
                 )
 
         # ── Build ffmpeg subtitle filter ───────────────────────────────────────
-        # Escape colons and backslashes for ffmpeg's filter option parser
-        sub_escaped = sub_file.replace("\\", "\\\\").replace(":", "\\:")
+        # Convert to forward slashes (ffmpeg accepts these on all platforms,
+        # including Windows where Path.resolve() returns backslashes).
+        # Then escape the colon — required for Windows drive letters (C: → C\:).
+        sub_path_fwd = Path(sub_file).as_posix()
+        sub_escaped = sub_path_fwd.replace(":", "\\:")
 
         # Use 'ass' filter for .ass files (better style support),
         # 'subtitles' for everything else.
