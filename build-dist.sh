@@ -5,7 +5,7 @@
 # Builds a self-contained distributable for Linux or Windows (cross-compile).
 # The final package includes:
 #   • Electron app (frontend)
-#   • Python backend (frozen with PyInstaller — no Python needed at runtime)
+#   • Python backend (compiled with Nuitka to native code — no Python needed at runtime)
 #   • External binaries (N_m3u8DL-RE, shaka-packager, ffmpeg)
 #   • device.wvd (Widevine CDM)
 #
@@ -73,8 +73,8 @@ else
   warn "device.wvd not found — DRM content won't work without it"
 fi
 
-# ─── 3. Freeze Python backend with PyInstaller ──────────────────────────────
-info "Freezing Python backend with PyInstaller..."
+# ─── 3. Freeze Python backend with Nuitka ────────────────────────────────────
+info "Freezing Python backend with Nuitka (Python → C → native binary)..."
 
 # Ensure venv exists
 if [[ ! -d "$SCRIPT_DIR/venv" ]]; then
@@ -84,53 +84,68 @@ fi
 
 if [[ "$OS" == "win" ]]; then
   PIP="$SCRIPT_DIR/venv/Scripts/pip"
-  PYINSTALLER="$SCRIPT_DIR/venv/Scripts/pyinstaller"
+  PYTHON="$SCRIPT_DIR/venv/Scripts/python"
 else
   PIP="$SCRIPT_DIR/venv/bin/pip"
-  PYINSTALLER="$SCRIPT_DIR/venv/bin/pyinstaller"
+  PYTHON="$SCRIPT_DIR/venv/bin/python"
 fi
 
 "$PIP" install --upgrade pip
 "$PIP" install -r "$SCRIPT_DIR/requirements.txt"
 
-# Install PyInstaller into venv
-"$PIP" install pyinstaller 2>/dev/null || true
+# Install Nuitka and ordered-set (build performance) into venv
+"$PIP" install nuitka ordered-set 2>/dev/null || true
 
-# Create a simple entry-point wrapper for PyInstaller
+# Create a simple entry-point wrapper
 cat > "$SCRIPT_DIR/backend/_frozen_entry.py" << 'PYEOF'
-"""PyInstaller entry point for Cesio-138 backend."""
+"""Nuitka entry point for Cesio-138 backend."""
 import sys
 sys.argv.append("--ipc")
 from backend.main import main
 main()
 PYEOF
 
-"$PYINSTALLER" \
-  --noconfirm \
+NUITKA_OUT="$SCRIPT_DIR/tmp/nuitka-build"
+rm -rf "$NUITKA_OUT"
+mkdir -p "$NUITKA_OUT"
+
+"$PYTHON" -m nuitka \
   --onefile \
-  --name "cesio-backend" \
-  --distpath "$APP_DATA/bin" \
-  --workpath "$SCRIPT_DIR/tmp/pyinstaller-build" \
-  --specpath "$SCRIPT_DIR/tmp" \
-  --hidden-import backend.providers.globoplay \
-  --hidden-import backend.providers.mubi \
-  --hidden-import backend.tools.trim \
-  --hidden-import backend.tools.burn_subs \
-  --hidden-import backend.drm.widevine \
-  --hidden-import backend.drm.pssh \
-  --hidden-import backend.cache \
-  --hidden-import backend.config \
-  --collect-all pywidevine \
-  --collect-all httpx \
-  --collect-all construct \
-  --collect-all requests \
-  --collect-all selectolax \
-  --collect-all lxml \
-  --collect-all google.protobuf \
+  --output-filename=cesio-backend \
+  --output-dir="$NUITKA_OUT" \
+  --assume-yes-for-downloads \
+  --follow-imports \
+  --include-module=backend.providers.globoplay \
+  --include-module=backend.providers.filmicca \
+  --include-module=backend.providers.mubi \
+  --include-module=backend.providers.looke \
+  --include-module=backend.providers.spcine \
+  --include-module=backend.tools.trim \
+  --include-module=backend.tools.burn_subs \
+  --include-module=backend.drm.widevine \
+  --include-module=backend.drm.pssh \
+  --include-module=backend.cache \
+  --include-module=backend.config \
+  --include-package=pywidevine \
+  --include-package-data=pywidevine \
+  --include-package=httpx \
+  --include-package=construct \
+  --include-package=requests \
+  --include-package=selectolax \
+  --include-package=lxml \
+  --include-package=google.protobuf \
+  --nofollow-import-to=tkinter \
+  --nofollow-import-to=unittest \
+  --nofollow-import-to=test \
+  --enable-plugin=anti-bloat \
+  --remove-output \
   "$SCRIPT_DIR/backend/_frozen_entry.py"
 
+cp "$NUITKA_OUT/cesio-backend" "$APP_DATA/bin/cesio-backend"
+chmod +x "$APP_DATA/bin/cesio-backend"
+
 rm -f "$SCRIPT_DIR/backend/_frozen_entry.py"
-ok "Python backend frozen → app-data/bin/cesio-backend"
+ok "Python backend frozen with Nuitka → app-data/bin/cesio-backend"
 
 # ─── 4. Download external binaries ──────────────────────────────────────────
 if [[ "$SKIP_BINS" == "false" ]]; then

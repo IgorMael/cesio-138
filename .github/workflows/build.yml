@@ -5,7 +5,7 @@
 # Triggered manually via workflow_dispatch or on version tags.
 #
 # Each platform runner:
-#   1. Freezes the Python backend with PyInstaller (native)
+#   1. Compiles the Python backend with Nuitka (Python → C → native binary)
 #   2. Downloads platform-specific external binaries
 #   3. Packages with electron-builder
 #   4. Uploads artifacts
@@ -59,7 +59,12 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pyinstaller
+          pip install nuitka ordered-set
+
+      # ── Setup C compiler (Nuitka requirement) ─────────────────────────────
+      - name: Setup C compiler (Linux)
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends gcc g++ patchelf
 
       # ── Prepare app-data ──────────────────────────────────────────────────
       - name: Prepare app-data directory
@@ -71,7 +76,7 @@ jobs:
           fi
 
       # ── Freeze Python backend ─────────────────────────────────────────────
-      - name: Freeze backend with PyInstaller
+      - name: Compile backend with Nuitka
         shell: bash
         run: |
           cat > backend/_frozen_entry.py << 'EOF'
@@ -81,35 +86,41 @@ jobs:
           main()
           EOF
 
-          pyinstaller \
-            --noconfirm \
+          python -m nuitka \
             --onefile \
-            --name "cesio-backend" \
-            --distpath "app-data/bin" \
-            --workpath "tmp/pyinstaller-build" \
-            --specpath "tmp" \
-            --hidden-import backend.providers.globoplay \
-            --hidden-import backend.providers.filmicca \
-            --hidden-import backend.providers.mubi \
-            --hidden-import backend.providers.looke \
-            --hidden-import backend.providers.spcine \
-            --hidden-import backend.tools.trim \
-            --hidden-import backend.tools.burn_subs \
-            --hidden-import backend.drm.widevine \
-            --hidden-import backend.drm.pssh \
-            --hidden-import backend.cache \
-            --hidden-import backend.config \
-            --hidden-import pywidevine \
-            --hidden-import construct \
-            --hidden-import httpx \
-            --hidden-import lxml \
-            --hidden-import google.protobuf \
-            --collect-all pywidevine \
+            --output-filename=cesio-backend \
+            --output-dir=tmp/nuitka-build \
+            --assume-yes-for-downloads \
+            --follow-imports \
+            --include-module=backend.providers.globoplay \
+            --include-module=backend.providers.filmicca \
+            --include-module=backend.providers.mubi \
+            --include-module=backend.providers.looke \
+            --include-module=backend.providers.spcine \
+            --include-module=backend.tools.trim \
+            --include-module=backend.tools.burn_subs \
+            --include-module=backend.drm.widevine \
+            --include-module=backend.drm.pssh \
+            --include-module=backend.cache \
+            --include-module=backend.config \
+            --include-package=pywidevine \
+            --include-package-data=pywidevine \
+            --include-package=httpx \
+            --include-package=construct \
+            --include-package=requests \
+            --include-package=selectolax \
+            --include-package=lxml \
+            --include-package=google.protobuf \
+            --nofollow-import-to=tkinter \
+            --nofollow-import-to=unittest \
+            --nofollow-import-to=test \
+            --enable-plugin=anti-bloat \
+            --remove-output \
             backend/_frozen_entry.py
 
-          rm -f backend/_frozen_entry.py
-          # Ensure the output directory is writable by subsequent steps
+          cp tmp/nuitka-build/cesio-backend* app-data/bin/
           chmod -R u+rwx app-data/bin
+          rm -f backend/_frozen_entry.py
 
       # ── Download external binaries (Linux) ─────────────────────────────────
       - name: Download binaries (Linux)

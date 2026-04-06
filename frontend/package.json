@@ -1,6 +1,6 @@
 {
   "name": "cesio-138",
-  "version": "1.7.2",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Cesio-138 — Streaming video downloader with embedded browser",
@@ -12,7 +12,7 @@
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && tsc -p tsconfig.electron.json",
+    "build": "tsc && vite build && tsc -p tsconfig.electron.json && node scripts/obfuscate-electron.mjs",
     "preview": "vite preview",
     "electron:dev": "tsc -p tsconfig.electron.json && concurrently \"vite\" \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://localhost:5173 && electron . --ozone-platform=x11\"",
     "electron:build": "npm run build && electron-builder"
@@ -32,6 +32,7 @@
     "concurrently": "^9.1.2",
     "electron": "^33.3.1",
     "electron-builder": "^25.1.8",
+    "javascript-obfuscator": "^4.1.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3",
