@@ -64,6 +64,7 @@ def probe_tracks(input_path: str) -> Dict:
             "-show_streams",
             str(inp),
         ],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         timeout=30,
@@ -164,8 +165,16 @@ def burn_subtitle(
     try:
         # ── Resolve subtitle file ──────────────────────────────────────────────
         if subtitle_source["type"] == "external":
-            sub_file = str(Path(subtitle_source["path"]).resolve())
-            log(f"[+] Using external subtitle: {Path(sub_file).name}")
+            ext_sub = Path(subtitle_source["path"]).resolve()
+            if not ext_sub.exists():
+                raise ValueError(f"External subtitle not found: {subtitle_source['path']}")
+            log(f"[+] Using external subtitle: {ext_sub.name}")
+            # Copy to a temp dir with a safe name so the ffmpeg filter
+            # path never contains colons or special characters.
+            tmp_dir = tempfile.mkdtemp(prefix="cesio_subs_")
+            safe_name = f"subtitle{ext_sub.suffix}"
+            sub_file = os.path.join(tmp_dir, safe_name)
+            shutil.copy2(str(ext_sub), sub_file)
 
         else:
             # Internal track — extract to temp SRT/ASS
@@ -180,16 +189,21 @@ def burn_subtitle(
             # No timeout: extraction time depends on container size and cannot be bounded.
             for ext in ("srt", "ass"):
                 candidate = os.path.join(tmp_dir, f"subtitle.{ext}")
-                r = subprocess.run(
-                    [
-                        ffmpeg, "-y",
-                        "-i", str(inp),
-                        "-vn", "-an",
-                        "-map", f"0:{sub_index}",
-                        candidate,
-                    ],
-                    capture_output=True, text=True,
-                )
+                try:
+                    r = subprocess.run(
+                        [
+                            ffmpeg, "-y",
+                            "-i", str(inp),
+                            "-vn", "-an",
+                            "-map", f"0:{sub_index}",
+                            candidate,
+                        ],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True, text=True,
+                        timeout=120,
+                    )
+                except subprocess.TimeoutExpired:
+                    continue
                 if r.returncode == 0 and Path(candidate).stat().st_size > 0:
                     sub_file = candidate
                     log(f"[+] Subtitle extracted as {ext.upper()}.")
@@ -203,18 +217,21 @@ def burn_subtitle(
                 )
 
         # ── Build ffmpeg subtitle filter ───────────────────────────────────────
-        # Convert to forward slashes (ffmpeg accepts these on all platforms,
-        # including Windows where Path.resolve() returns backslashes).
-        # Then escape the colon — required for Windows drive letters (C: → C\:).
-        sub_path_fwd = Path(sub_file).as_posix()
-        sub_escaped = sub_path_fwd.replace(":", "\\:")
+        # On Windows the subtitles/ass filter parser treats ':' as an option
+        # separator (e.g. "C:/…" → filename "C", option "/…").  Quoting and
+        # backslash-escaping are unreliable across ffmpeg versions.  The safest
+        # approach: run ffmpeg with cwd set to the subtitle file's directory and
+        # reference only the filename — no colons, no deep paths.
+        sub_path = Path(sub_file)
+        sub_dir = str(sub_path.parent)
+        sub_name = sub_path.name
 
         # Use 'ass' filter for .ass files (better style support),
         # 'subtitles' for everything else.
-        if sub_file.endswith(".ass"):
-            vf = f"ass={sub_escaped}"
+        if sub_name.endswith(".ass"):
+            vf = f"ass={sub_name}"
         else:
-            vf = f"subtitles={sub_escaped}"
+            vf = f"subtitles={sub_name}"
 
         # ── Run ffmpeg ─────────────────────────────────────────────────────────
         log("[*] Burning subtitles (re-encoding video)…")
@@ -236,6 +253,8 @@ def burn_subtitle(
 
         proc = subprocess.Popen(
             cmd,
+            cwd=sub_dir,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True,

@@ -52,6 +52,7 @@ def get_video_duration(input_path: str) -> Optional[float]:
                 "-of", "default=noprint_wrappers=1:nokey=1",
                 input_path,
             ],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=30,
@@ -147,6 +148,7 @@ def trim_video(
 
     proc = subprocess.Popen(
         cmd,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,

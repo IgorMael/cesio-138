@@ -4,6 +4,22 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [2.0.1] — 2026-04-07
+
+### Changed
+- Fixed bugs
+- Progress bar tools
+
+### Build
+- `build-dist.sh`: replaced PyInstaller invocation with Nuitka; now installs
+  `nuitka` and `ordered-set` into the venv and outputs to `tmp/nuitka-build/`.
+- `.github/workflows/build.yml`: added `gcc/g++/patchelf` install step for Linux
+  (required by Nuitka); replaced `pyinstaller` step with `python -m nuitka ...` step.
+- `frontend/package.json`: added `javascript-obfuscator` dev dependency; build
+  script now runs `node scripts/obfuscate-electron.mjs` after TypeScript compilation.
+
+---
+
 ## [2.0.0] — 2026-04-06
 
 ### Changed
