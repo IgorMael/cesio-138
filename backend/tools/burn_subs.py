@@ -172,17 +172,29 @@ def burn_subtitle(
             sub_index = int(subtitle_source["index"])
             log(f"[*] Extracting internal subtitle (stream {sub_index})…")
             tmp_dir = tempfile.mkdtemp(prefix="cesio_subs_")
+            if emit:
+                emit({"event": "tool_progress", "percent": 5})
 
-            # Try SRT first; fall back to ASS (better for styled subtitles)
+            # Try SRT first; fall back to ASS (better for styled subtitles).
+            # -vn -an: skip video/audio demuxing entirely — much faster on large files.
+            # No timeout: extraction time depends on container size and cannot be bounded.
             for ext in ("srt", "ass"):
                 candidate = os.path.join(tmp_dir, f"subtitle.{ext}")
                 r = subprocess.run(
-                    [ffmpeg, "-y", "-i", str(inp), "-map", f"0:{sub_index}", candidate],
-                    capture_output=True, text=True, timeout=120,
+                    [
+                        ffmpeg, "-y",
+                        "-i", str(inp),
+                        "-vn", "-an",
+                        "-map", f"0:{sub_index}",
+                        candidate,
+                    ],
+                    capture_output=True, text=True,
                 )
                 if r.returncode == 0 and Path(candidate).stat().st_size > 0:
                     sub_file = candidate
                     log(f"[+] Subtitle extracted as {ext.upper()}.")
+                    if emit:
+                        emit({"event": "tool_progress", "percent": 20})
                     break
             else:
                 raise RuntimeError(
@@ -207,7 +219,7 @@ def burn_subtitle(
         # ── Run ffmpeg ─────────────────────────────────────────────────────────
         log("[*] Burning subtitles (re-encoding video)…")
         if emit:
-            emit({"event": "tool_progress", "percent": 2})
+            emit({"event": "tool_progress", "percent": 22})
 
         cmd = [
             ffmpeg, "-y",
@@ -230,7 +242,7 @@ def burn_subtitle(
             bufsize=1,
         )
 
-        last_pct = 2
+        last_pct = 22
         while True:
             line = proc.stderr.readline()
             if not line and proc.poll() is not None:
@@ -238,7 +250,8 @@ def burn_subtitle(
             if line and duration > 0:
                 t = _parse_ffmpeg_time(line)
                 if t is not None:
-                    pct = min(98, int(t / duration * 100))
+                    # Map ffmpeg's 0→duration range into 22→98% UI range
+                    pct = 22 + min(76, int(t / duration * 78))
                     if pct > last_pct:
                         last_pct = pct
                         if emit:
