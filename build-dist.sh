@@ -76,25 +76,54 @@ fi
 # ─── 3. Freeze Python backend with Nuitka ────────────────────────────────────
 info "Freezing Python backend with Nuitka (Python → C → native binary)..."
 
+# On Windows we must use the native Windows CPython (not MSYS2 Python).
+# MSYS2 Python tries to compile packages from source (lxml, frida) and fails;
+# Windows CPython installs pre-built wheels from PyPI without issues.
+if [[ "$OS" == "win" ]]; then
+  # Detect MSYS2/MinGW Python contamination in an existing venv and wipe it
+  if [[ -f "$SCRIPT_DIR/venv/pyvenv.cfg" ]]; then
+    VENV_HOME=$(grep -i '^home' "$SCRIPT_DIR/venv/pyvenv.cfg" | cut -d= -f2 | tr -d ' \r')
+    if echo "$VENV_HOME" | grep -qiE 'msys|mingw|ucrt64'; then
+      warn "Existing venv was built with MSYS2 Python — recreating with Windows native Python..."
+      rm -rf "$SCRIPT_DIR/venv"
+    fi
+  fi
+fi
+
 # Ensure venv exists
 if [[ ! -d "$SCRIPT_DIR/venv" ]]; then
   info "Creating Python venv..."
-  python3 -m venv "$SCRIPT_DIR/venv"
+  if [[ "$OS" == "win" ]]; then
+    # `py` launcher always resolves to the Windows-native CPython, not MSYS2
+    if command -v py &>/dev/null; then
+      py -3 -m venv "$SCRIPT_DIR/venv"
+    else
+      python -m venv "$SCRIPT_DIR/venv"
+    fi
+  else
+    if command -v python3 &>/dev/null; then
+      python3 -m venv "$SCRIPT_DIR/venv"
+    else
+      python -m venv "$SCRIPT_DIR/venv"
+    fi
+  fi
 fi
 
+# Windows-native venv always uses Scripts/; POSIX venvs use bin/
 if [[ "$OS" == "win" ]]; then
-  PIP="$SCRIPT_DIR/venv/Scripts/pip"
-  PYTHON="$SCRIPT_DIR/venv/Scripts/python"
+  PIP="$SCRIPT_DIR/venv/Scripts/pip.exe"
+  PYTHON="$SCRIPT_DIR/venv/Scripts/python.exe"
 else
   PIP="$SCRIPT_DIR/venv/bin/pip"
   PYTHON="$SCRIPT_DIR/venv/bin/python"
 fi
 
-"$PIP" install --upgrade pip
-"$PIP" install -r "$SCRIPT_DIR/requirements.txt"
+# On Windows pip can't upgrade itself via pip.exe; must use python -m pip
+"$PYTHON" -m pip install --upgrade pip
+"$PYTHON" -m pip install -r "$SCRIPT_DIR/requirements.txt"
 
 # Install Nuitka and ordered-set (build performance) into venv
-"$PIP" install nuitka ordered-set 2>/dev/null || true
+"$PYTHON" -m pip install nuitka ordered-set 2>/dev/null || true
 
 # Create a simple entry-point wrapper
 cat > "$SCRIPT_DIR/backend/_frozen_entry.py" << 'PYEOF'
@@ -109,9 +138,15 @@ NUITKA_OUT="$SCRIPT_DIR/tmp/nuitka-build"
 rm -rf "$NUITKA_OUT"
 mkdir -p "$NUITKA_OUT"
 
+if [[ "$OS" == "win" ]]; then
+  BACKEND_BIN="cesio-backend.exe"
+else
+  BACKEND_BIN="cesio-backend"
+fi
+
 "$PYTHON" -m nuitka \
   --onefile \
-  --output-filename=cesio-backend \
+  --output-filename="$BACKEND_BIN" \
   --output-dir="$NUITKA_OUT" \
   --assume-yes-for-downloads \
   --follow-imports \
@@ -141,11 +176,11 @@ mkdir -p "$NUITKA_OUT"
   --remove-output \
   "$SCRIPT_DIR/backend/_frozen_entry.py"
 
-cp "$NUITKA_OUT/cesio-backend" "$APP_DATA/bin/cesio-backend"
-chmod +x "$APP_DATA/bin/cesio-backend"
+cp "$NUITKA_OUT/$BACKEND_BIN" "$APP_DATA/bin/$BACKEND_BIN"
+chmod +x "$APP_DATA/bin/$BACKEND_BIN"
 
 rm -f "$SCRIPT_DIR/backend/_frozen_entry.py"
-ok "Python backend frozen with Nuitka → app-data/bin/cesio-backend"
+ok "Python backend frozen with Nuitka → app-data/bin/$BACKEND_BIN"
 
 # ─── 4. Download external binaries ──────────────────────────────────────────
 if [[ "$SKIP_BINS" == "false" ]]; then
@@ -266,8 +301,10 @@ fi
 info "Building Electron frontend..."
 cd "$SCRIPT_DIR/frontend"
 
-# Install npm deps if needed
-if [[ ! -d "node_modules" ]]; then
+# Install/sync npm deps (npm ci uses lockfile for reproducible builds)
+if [[ -f "package-lock.json" ]]; then
+  npm ci
+else
   npm install
 fi
 
