@@ -34,3 +34,5 @@ nsis:
 publish: null
 
 asar: true
+asarUnpack:
+  - "**/*.node"

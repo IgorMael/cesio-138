@@ -4,6 +4,51 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [2.0.1] — 2026-04-07
+
+### Changed
+- Fixed bugs
+- Progress bar tools
+
+### Build
+- `build-dist.sh`: replaced PyInstaller invocation with Nuitka; now installs
+  `nuitka` and `ordered-set` into the venv and outputs to `tmp/nuitka-build/`.
+- `.github/workflows/build.yml`: added `gcc/g++/patchelf` install step for Linux
+  (required by Nuitka); replaced `pyinstaller` step with `python -m nuitka ...` step.
+- `frontend/package.json`: added `javascript-obfuscator` dev dependency; build
+  script now runs `node scripts/obfuscate-electron.mjs` after TypeScript compilation.
+
+---
+
+## [2.0.0] — 2026-04-06
+
+### Changed
+- **Backend compiler: PyInstaller → Nuitka** — the Python backend is now compiled
+  to native machine code via Nuitka (Python → C → binary), replacing the previous
+  PyInstaller freeze. This eliminates bytecode extraction attacks (pyinstxtractor,
+  decompyle3) and produces a genuinely compiled binary. Build time is longer but
+  the resulting binary is significantly harder to reverse engineer.
+- **Frontend renderer obfuscation** — production Vite builds now apply
+  `javascript-obfuscator` to all JS chunks via a custom Vite plugin: RC4 string
+  encryption, control flow flattening, dead code injection, and self-defending
+  code. Source maps are disabled in production.
+- **Electron main process obfuscation** — `main.js`, `python-bridge.js`, and
+  `preload.cjs` are obfuscated after TypeScript compilation using a new
+  post-build script (`frontend/scripts/obfuscate-electron.mjs`).
+- **DevTools blocked in production** — the Electron renderer DevTools panel is
+  automatically closed if opened in a production build.
+- **Frontend version bumped to v2.0.0** (Settings panel updated).
+
+### Build
+- `build-dist.sh`: replaced PyInstaller invocation with Nuitka; now installs
+  `nuitka` and `ordered-set` into the venv and outputs to `tmp/nuitka-build/`.
+- `.github/workflows/build.yml`: added `gcc/g++/patchelf` install step for Linux
+  (required by Nuitka); replaced `pyinstaller` step with `python -m nuitka ...` step.
+- `frontend/package.json`: added `javascript-obfuscator` dev dependency; build
+  script now runs `node scripts/obfuscate-electron.mjs` after TypeScript compilation.
+
+---
+
 ## [1.7.2] — 2026-04-04
 
 ### Fixed

@@ -8,10 +8,21 @@ The output file is placed in the same directory as the input, with a
 
 from __future__ import annotations
 
+import re
 import subprocess
 import shutil
 from pathlib import Path
 from typing import Callable, Optional
+
+_TIME_RE = re.compile(r"time=(\d+):(\d+):(\d+\.?\d*)")
+
+
+def _parse_ffmpeg_time(line: str) -> Optional[float]:
+    m = _TIME_RE.search(line)
+    if not m:
+        return None
+    h, mn, s = m.groups()
+    return int(h) * 3600 + int(mn) * 60 + float(s)
 
 
 def _find_ffmpeg() -> str:
@@ -41,6 +52,7 @@ def get_video_duration(input_path: str) -> Optional[float]:
                 "-of", "default=noprint_wrappers=1:nokey=1",
                 input_path,
             ],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=30,
@@ -128,19 +140,39 @@ def trim_video(
 
     log(f"[*] Running ffmpeg...")
     if emit:
-        emit({"event": "tool_progress", "percent": 10})
+        emit({"event": "tool_progress", "percent": 2})
 
-    proc = subprocess.run(
+    # Stream stderr to extract ffmpeg's time= progress updates.
+    # trim_duration is the output segment length; ffmpeg's reported time goes 0→trim_duration.
+    trim_duration = end_time - start
+
+    proc = subprocess.Popen(
         cmd,
-        capture_output=True,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         text=True,
-        timeout=600,
+        bufsize=1,
     )
 
+    last_pct = 2
+    while True:
+        line = proc.stderr.readline()
+        if not line and proc.poll() is not None:
+            break
+        if line and trim_duration > 0:
+            t = _parse_ffmpeg_time(line)
+            if t is not None:
+                pct = min(98, int(t / trim_duration * 100))
+                if pct > last_pct:
+                    last_pct = pct
+                    if emit:
+                        emit({"event": "tool_progress", "percent": pct})
+
     if proc.returncode != 0:
-        err = proc.stderr.strip().splitlines()
-        # Show last 5 lines of ffmpeg stderr which typically contain the error
-        relevant = "\n".join(err[-5:]) if err else "unknown error"
+        err = proc.stderr.read() if proc.stderr else ""
+        lines = err.strip().splitlines() if err else []
+        relevant = "\n".join(lines[-5:]) if lines else "unknown error"
         raise RuntimeError(f"ffmpeg failed:\n{relevant}")
 
     if emit:

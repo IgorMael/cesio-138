@@ -18,6 +18,7 @@ Desktop app for downloading DRM-protected video content from streaming platforms
   - **Burn Subtitles** — hardcode an embedded or external subtitle into the video frames (libx264 re-encode)
 - Native directory chooser for output folder
 - Dark theme with neon blue accent
+- **Obfuscated distribution** — Python backend compiled to native machine code via Nuitka; frontend JS obfuscated with string encryption and control flow flattening
 
 ## Architecture
 
@@ -30,6 +31,7 @@ cesio-138/
 │   └── main.py           # JSONL IPC server
 ├── frontend/             # Electron + React + TypeScript
 │   ├── electron/         # Main process, preload, Python bridge
+│   ├── scripts/          # Post-build scripts (Electron obfuscation)
 │   └── src/              # React UI (components, hooks)
 ├── .github/workflows/    # CI: builds for Linux and Windows
 └── build-dist.sh         # Local distribution build script
@@ -44,6 +46,7 @@ The Electron main process spawns the Python backend as a child process and commu
 | Node.js | ≥ 18 |
 | Python | ≥ 3.8 |
 | npm | ≥ 9 |
+| gcc / g++ | any recent (Linux — required by Nuitka) |
 
 External binaries (downloaded automatically during build):
 - **N_m3u8DL-RE** — DASH/HLS downloader
@@ -65,7 +68,7 @@ cd frontend && npm install
 
 # 3. Place your device.wvd in the project root
 
-# 4. Start dev mode
+# 4. Start dev mode (no obfuscation in dev)
 npm run dev       # from frontend/
 ```
 
@@ -87,6 +90,8 @@ Produces a self-contained package in `release/`:
 
 Artifacts are attached to a draft GitHub Release automatically.
 
+> **Note:** Production builds apply full code obfuscation. Dev mode (`npm run dev`) and TypeScript compilation are unaffected — obfuscation is production-only.
+
 ## Configuration
 
 | File | Purpose |
@@ -94,6 +99,7 @@ Artifacts are attached to a draft GitHub Release automatically.
 | `device.wvd` | Widevine CDM — required, not committed |
 | `backend/config.py` | Binary paths, output format, user-agent |
 | `frontend/electron-builder.yml` | Packaging targets and extra resources |
+| `frontend/vite.config.ts` | Vite build config (includes obfuscator plugin) |
 
 ## License
 
