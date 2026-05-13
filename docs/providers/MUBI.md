@@ -116,3 +116,8 @@ Unlike standard Widevine, DRMtoday wraps the license in JSON. The Widevine modul
 - Pattern: `{title}.{ext}` (Mubi has films only, no series)
 - Title from API: `title` or `original_title` field
 - Sanitized via `clean_filename()`
+
+## Cover Image
+
+The cover URL is extracted from the Mubi film data API (`api.mubi.com/v3/films/{slug}`).
+Fields checked in order: `still_url`, `poster`, `image`, `stills.standard`.

@@ -267,6 +267,16 @@ class GloboplayVideo(BaseVideo):
         description = fm.get("description") or m.get("description") or m.get("headline")
         year = fm.get("year") or m.get("year") or m.get("exhibition_year")
 
+        # Cover image URL from API metadata or frontend scraping
+        cover_url = (
+            fm.get("cover_url")
+            or m.get("cover")
+            or m.get("image")
+            or m.get("poster")
+            or (m.get("images", {}) or {}).get("landscape")
+            or (m.get("images", {}) or {}).get("poster")
+        )
+
         return {
             "title": str(title) if title else None,
             "show_name": str(show_name) if show_name else None,
@@ -276,4 +286,5 @@ class GloboplayVideo(BaseVideo):
             "duration": duration,
             "description": str(description) if description else None,
             "year": str(year) if year else None,
+            "cover_url": str(cover_url) if cover_url else None,
         }

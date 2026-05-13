@@ -120,3 +120,7 @@ headers = {
 
 - Pattern: `{title}.{ext}` (Filmicca has films only, no series)
 - Sanitized via `clean_filename()`
+
+## Cover Image
+
+Filmicca has no backend metadata API. The cover URL is scraped from the `og:image` meta tag in the watch page DOM and passed to the backend via `set_frontend_metadata()` as `cover_url`.

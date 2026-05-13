@@ -90,3 +90,7 @@ Metadata extracted from:
 - Pattern: `{title}.{ext}` (movies) or `{show_name} - S{season}E{episode} - {episode_title}.{ext}` (series)
 - Year is stripped from title (e.g., "Cheios de Graça (2022)" → "Cheios de Graça")
 - Sanitized via `clean_filename()`
+
+## Cover Image
+
+The cover URL (`cover_url`) is extracted from the `og:image` meta tag in the Looke details page HTML, stored as `meta["image"]` in `_fetch_details()`, and returned as `cover_url` in `get_metadata()`.

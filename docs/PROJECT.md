@@ -171,17 +171,17 @@ gdown/
 
 **Rationale**: Globo's login uses ArkoseLabs captcha, making automated login unreliable. The embedded browser lets users complete login naturally (including captcha), and the app captures the resulting GLBID cookie automatically.
 
-### 4. shaka-packager over mp4decrypt
+### 4. mp4decrypt over shaka-packager
 
-**Decision**: Use `shaka-packager` (Google) for Widevine decryption instead of `mp4decrypt` (Bento4).
+**Decision**: Use `mp4decrypt` (Bento4) as the primary Widevine decryption engine, with `shaka-packager` bundled as a fallback.
 
-**Rationale**: shaka-packager is faster, actively maintained by Google, and available as a single static binary from GitHub Releases. mp4decrypt requires building or downloading the full Bento4 suite.
+**Rationale**: shaka-packager segfaults on large binary-merged files from N_m3u8DL-RE. mp4decrypt handles these reliably. Both binaries are bundled in production builds so the user can switch via a config change if needed.
 
 ### 5. N_m3u8DL-RE as Download Engine
 
 **Decision**: Delegate DASH downloading, segment merging, and muxing to N_m3u8DL-RE.
 
-**Rationale**: N_m3u8DL-RE handles DASH/HLS parsing, parallel segment download, binary merging, and ffmpeg muxing in a single call. Writing this from scratch in Python would be 1000+ lines of code for inferior performance. The tool accepts `--key KID:KEY` and `--decryption-engine SHAKA_PACKAGER` to integrate decryption seamlessly.
+**Rationale**: N_m3u8DL-RE handles DASH/HLS parsing, parallel segment download, binary merging, and ffmpeg muxing in a single call. Writing this from scratch in Python would be 1000+ lines of code for inferior performance. The tool accepts `--key KID:KEY` and `--decryption-engine MP4DECRYPT` to integrate decryption seamlessly.
 
 ### 6. .m3u8 → .mpd URL Transformation
 
@@ -320,7 +320,7 @@ The tool detects this automatically by parsing the MPD manifest for `<ContentPro
        ├── --select-audio best
        ├── --select-subtitle all
        ├── --key KID:KEY (if encrypted)
-       ├── --decryption-engine SHAKA_PACKAGER
+       ├── --decryption-engine MP4DECRYPT
        └── --mux-after-done format=mp4
 
 5. OUTPUT

@@ -84,3 +84,9 @@ Metadata is assembled from three sources (priority order):
 
 - Pattern: `{show_name} - S{season}E{episode} - {episode_title}.{ext}` (series) or `{title}.{ext}` (movies)
 - Sanitized via `clean_filename()` to remove filesystem-unsafe characters
+
+## Cover Image
+
+The cover URL is extracted from the Globoplay content API (`api.globoplay.globo.com/v4/videos/{id}`).
+Fields checked in order: `cover`, `image`, `poster`, `images.landscape`, `images.poster`.
+If available via frontend DOM scraping (`og:image` meta tag or `.video-poster img`), the frontend value takes priority and is passed via `set_frontend_metadata()`.

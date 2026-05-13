@@ -132,6 +132,12 @@ class BaseVideo(ABC):
 
     @abstractmethod
     def get_title(self) -> str: ...
+
+    @abstractmethod
+    def get_metadata(self) -> Dict[str, Optional[str]]:
+        """Expected keys: title, show_name, season_number, episode_number,
+        episode_title, duration, description, year, cover_url."""
+        ...
 ```
 
 #### Provider Registration

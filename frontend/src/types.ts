@@ -88,6 +88,9 @@ export interface ElectronAPI {
     import: () => Promise<{ success: boolean; error?: string }>;
     remove: () => Promise<{ success: boolean; error?: string }>;
   };
+  cover: {
+    download: (url: string, outputDir: string, filename: string) => Promise<{ success: boolean; filePath?: string; error?: string }>;
+  };
 }
 
 export interface CookieData {
@@ -107,6 +110,7 @@ export interface VideoMetadata {
   description?: string | null;
   year?: string | null;
   genres?: string | null;
+  cover_url?: string | null;
 }
 
 export interface Download {

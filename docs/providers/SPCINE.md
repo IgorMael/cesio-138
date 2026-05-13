@@ -113,3 +113,7 @@ Extracted from the video page HTML:
 ### AES-128 HLS download fails
 - **Cause**: Session cookies not passed to N_m3u8DL-RE
 - **Fix**: `get_download_headers()` must return `--header 'Cookie: ...'`
+
+## Cover Image
+
+The cover URL is extracted from the `og:image` meta tag in the Spcine video page HTML during `get_video_session()` and returned as `cover_url` in `get_metadata()`.

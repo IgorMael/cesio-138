@@ -125,6 +125,13 @@ class SpcineAuth(BaseAuth):
             if year_match:
                 year = year_match.group(1)
 
+        # Cover image from og:image meta tag
+        cover_match = re.search(
+            r'<meta\s+property=["\']og:image["\']\s+content=["\']([^"\']+)["\']',
+            html,
+        )
+        cover_url = cover_match.group(1) if cover_match else None
+
         # Extract HLS URL from: var medium_url_hls = "https://...";
         hls_match = re.search(
             r'var\s+medium_url_hls\s*=\s*"(https?://[^"]+)"',
@@ -141,6 +148,7 @@ class SpcineAuth(BaseAuth):
             "description": description,
             "duration": duration,
             "year": year,
+            "cover_url": cover_url,
         }
 
     def request_headers(self) -> dict:
@@ -223,4 +231,5 @@ class SpcineVideo(BaseVideo):
             "duration": s.get("duration"),
             "description": s.get("description"),
             "year": s.get("year"),
+            "cover_url": s.get("cover_url"),
         }

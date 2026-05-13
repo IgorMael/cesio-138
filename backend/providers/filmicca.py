@@ -258,6 +258,8 @@ class FilmiccaVideo(BaseVideo):
                 except (ValueError, TypeError):
                     pass
 
+        cover_url = fm.get("cover_url")
+
         return {
             "title": str(title) if title else None,
             "show_name": None,  # Filmicca content is films, not series
@@ -267,4 +269,5 @@ class FilmiccaVideo(BaseVideo):
             "duration": str(duration_sec) if duration_sec else None,
             "description": str(description) if description else None,
             "year": str(year) if year else None,
+            "cover_url": str(cover_url) if cover_url else None,
         }

@@ -53,7 +53,7 @@ class BaseVideo(ABC):
         """Return rich metadata about the video.
 
         Expected keys: title, show_name, season_number, episode_number,
-        episode_title, duration, description, year.
+        episode_title, duration, description, year, cover_url.
         """
 
     def get_license_headers(self) -> Optional[Dict[str, str]]:

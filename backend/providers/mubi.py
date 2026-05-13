@@ -179,6 +179,14 @@ class MubiVideo(BaseVideo):
         directors = f.get("directors", [])
         director = directors[0].get("name") if directors else None
 
+        # Cover image: "still_url" or "poster" in film data
+        cover_url = (
+            f.get("still_url")
+            or f.get("poster")
+            or f.get("image")
+            or (f.get("stills", {}) or {}).get("standard")
+        )
+
         return {
             "title": str(title) if title else None,
             "show_name": None,  # Mubi content is films, not series
@@ -188,4 +196,5 @@ class MubiVideo(BaseVideo):
             "duration": str(duration) if duration else None,
             "description": str(description) if description else None,
             "year": str(year) if year else None,
+            "cover_url": str(cover_url) if cover_url else None,
         }

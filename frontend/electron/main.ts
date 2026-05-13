@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, session, shell } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -373,6 +373,23 @@ ipcMain.handle('wvd:remove', () => {
       fs.unlinkSync(wvdPath);
     }
     return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { success: false, error: message };
+  }
+});
+
+ipcMain.handle('cover:download', async (_event, url: string, outputDir: string, filename: string) => {
+  try {
+    const response = await net.fetch(url);
+    if (!response.ok) {
+      return { success: false, error: `HTTP ${response.status}` };
+    }
+    const buffer = Buffer.from(await response.arrayBuffer());
+    fs.mkdirSync(outputDir, { recursive: true });
+    const filePath = path.join(outputDir, filename);
+    fs.writeFileSync(filePath, buffer);
+    return { success: true, filePath };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     return { success: false, error: message };

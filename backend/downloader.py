@@ -17,7 +17,6 @@ from backend.config import (
     INCLUDE_SUBS,
     MULTI_THREAD,
     MP4DECRYPT,
-    SHAKA_PACKAGER,
     TMP_DIR,
     USER_AGENT,
     WVD_PATH,

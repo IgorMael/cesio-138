@@ -42,6 +42,9 @@ export interface ElectronAPI {
     import: () => Promise<{ success: boolean; error?: string }>;
     remove: () => Promise<{ success: boolean; error?: string }>;
   };
+  cover: {
+    download: (url: string, outputDir: string, filename: string) => Promise<{ success: boolean; filePath?: string; error?: string }>;
+  };
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {
@@ -93,5 +96,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     check: () => ipcRenderer.invoke('wvd:check'),
     import: () => ipcRenderer.invoke('wvd:import'),
     remove: () => ipcRenderer.invoke('wvd:remove'),
+  },
+  cover: {
+    download: (url: string, outputDir: string, filename: string) =>
+      ipcRenderer.invoke('cover:download', url, outputDir, filename),
   },
 } satisfies ElectronAPI);

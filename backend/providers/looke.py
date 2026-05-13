@@ -350,6 +350,8 @@ class LookeVideo(BaseVideo):
         description = fm.get("description") or details.get("description")
         duration = fm.get("duration")
 
+        cover_url = fm.get("cover_url") or details.get("image")
+
         return {
             "title": title,
             "show_name": None,
@@ -359,4 +361,5 @@ class LookeVideo(BaseVideo):
             "duration": duration,
             "description": description,
             "year": year,
+            "cover_url": cover_url,
         }

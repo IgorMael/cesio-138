@@ -4,6 +4,19 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [2.1.0] — 2026-05-13
+
+### Added
+- **Cover image download**: A "Cover" button now appears in the browser overlay when a video page is detected. Clicking it downloads the poster/thumbnail image to the configured output directory.
+- `cover_url` field added to `VideoMetadata` interface (TypeScript) and all provider `get_metadata()` returns (Python).
+- `cover:download` IPC handler in the Electron main process uses `net.fetch` to download and save the image.
+- Cover URL scraping via `og:image` meta tag added to all BrowserPanel scrapers (Globoplay, Mubi, Filmicca, Looke). Spcine cover extracted server-side from the video page HTML.
+- Globoplay backend also checks `cover`, `image`, `poster`, `images.landscape`, `images.poster` fields from the content API.
+- Mubi backend checks `still_url`, `poster`, `image`, `stills.standard` fields from the film API.
+- Auto-scrape of cover URL triggered 1.5 s after page load when a video URL is detected.
+
+---
+
 ## [2.0.1] — 2026-04-07
 
 ### Changed
