@@ -161,6 +161,8 @@ fi
   --include-module=backend.drm.pssh \
   --include-module=backend.cache \
   --include-module=backend.config \
+  --include-package=certifi \
+  --include-package-data=certifi \
   --include-package=pywidevine \
   --include-package-data=pywidevine \
   --include-package=httpx \

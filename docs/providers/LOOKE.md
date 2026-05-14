@@ -79,6 +79,7 @@ Metadata extracted from:
 
 ## Common Issues
 
+- **SSL certificate errors on Windows builds**: If you get `[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed` when running the compiled executable, the Nuitka onefile binary cannot access the Windows certificate store. This is fixed as of v2.1.1 — the backend now bundles `certifi`'s CA bundle and sets `SSL_CERT_FILE` automatically. If you still encounter this, ensure your build includes `--include-package=certifi --include-package-data=certifi` in the Nuitka invocation.
 - **Device limit**: If you get "ActivationLimitExceed", ensure the `dv` cookie is being passed. Clear old devices in your Looke account settings.
 - **Session expiration**: `.AspNetCore.Cookies` expire — re-login via browser to refresh
 - **Silverlight fallback**: Without the `mm=wv` cookie, the play page returns a Silverlight player with no DASH URLs

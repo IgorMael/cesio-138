@@ -8,6 +8,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import certifi
+
 # ─── Paths ────────────────────────────────────────────────────────────────────
 
 # Detect frozen / compiled build:
@@ -16,6 +18,11 @@ from pathlib import Path
 # In both cases sys.executable points to the original binary (not a temp dir).
 # PROJECT_ROOT is two levels up: bin/cesio-backend(.exe) → app-data/ → root
 _is_compiled = getattr(sys, 'frozen', False) or bool(globals().get('__compiled__', False))
+
+# Use certifi's CA bundle so SSL works in compiled builds (Nuitka onefile
+# can't access the Windows cert store) and on systems with missing/outdated
+# system certificates.  Don't override if the user already set one.
+os.environ.setdefault('SSL_CERT_FILE', certifi.where())
 if _is_compiled:
     PROJECT_ROOT = Path(sys.executable).parent.parent  # bin/cesio-backend → project root
 else:
