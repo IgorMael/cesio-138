@@ -279,6 +279,65 @@ async function scrapeLoookeMetadata(wv: HTMLWebViewElement & { executeJavaScript
   }
 }
 
+// Metadata scraper for Criterion Channel pages
+async function scrapeCriterionMetadata(wv: HTMLWebViewElement & { executeJavaScript: (code: string) => Promise<unknown> }): Promise<VideoMetadata | undefined> {
+  try {
+    const result = await wv.executeJavaScript(`
+      (function() {
+        var title = '';
+        var year = '';
+        var description = '';
+
+        // Title from h1.video-title or og:title
+        var h1 = document.querySelector('h1.video-title strong, h1.collection-title strong');
+        if (h1) title = h1.textContent.trim();
+        if (!title) {
+          var og = document.querySelector('meta[property="og:title"]');
+          if (og) {
+            title = og.content || '';
+            title = title.replace(/\\s*[-\\u2013]\\s*The Criterion Channel\\s*$/i, '').trim();
+          }
+        }
+
+        // Year from description paragraph: "Directed by ... • YYYY •"
+        var descEl = document.querySelector('.read-more-wrap p');
+        if (descEl) {
+          var m = descEl.textContent.match(/•\\s*(\\d{4})\\s*•/);
+          if (m) year = m[1];
+        }
+
+        // Description from og:description
+        var ogDesc = document.querySelector('meta[property="og:description"]');
+        if (ogDesc) description = ogDesc.content || '';
+
+        // Cover from og:image
+        var coverUrl = '';
+        var ogImage = document.querySelector('meta[property="og:image"]');
+        if (ogImage) coverUrl = ogImage.content || '';
+
+        return { title: title, year: year, description: description, cover_url: coverUrl };
+      })()
+    `);
+    if (!result || typeof result !== 'object') return undefined;
+    const r = result as Record<string, string>;
+    debug.log('browser', 'Scraped Criterion Channel metadata:', r);
+
+    return {
+      title: r.title || null,
+      show_name: null,
+      episode_title: null,
+      duration: null,
+      year: r.year || null,
+      description: r.description || null,
+      genres: null,
+      cover_url: r.cover_url || null,
+    };
+  } catch (e) {
+    debug.log('browser', 'Failed to scrape Criterion Channel metadata:', e);
+    return undefined;
+  }
+}
+
 export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, onNavigate }: BrowserPanelProps) {
   const webviewRef = useRef<HTMLWebViewElement>(null);
   const providerConfig = PROVIDERS[activeProvider];
@@ -330,6 +389,7 @@ export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, 
           else if (PROVIDERS.mubi.videoUrlRegex.test(currentUrl)) meta = await scrapeMubiMetadata(wvTyped).catch(() => undefined);
           else if (PROVIDERS.filmicca.videoUrlRegex.test(currentUrl)) meta = await scrapeFilmiccaMetadata(wvTyped).catch(() => undefined);
           else if (PROVIDERS.looke.videoUrlRegex.test(currentUrl)) meta = await scrapeLoookeMetadata(wvTyped).catch(() => undefined);
+          else if (PROVIDERS.criterionchannel.videoUrlRegex.test(currentUrl)) meta = await scrapeCriterionMetadata(wvTyped).catch(() => undefined);
           if (meta?.cover_url) setCoverUrl(meta.cover_url);
         }, 1500);
       }
@@ -400,6 +460,9 @@ export function BrowserPanel({ partition, activeProvider, onDownload, hasToken, 
     }
     if (PROVIDERS.looke.videoUrlRegex.test(currentUrl)) {
       return scrapeLoookeMetadata(wv);
+    }
+    if (PROVIDERS.criterionchannel.videoUrlRegex.test(currentUrl)) {
+      return scrapeCriterionMetadata(wv);
     }
     return undefined;
   }, [inputUrl]);

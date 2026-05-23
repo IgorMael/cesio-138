@@ -20,7 +20,7 @@ export function useCookies() {
     setGlbid(token);
 
     // Check all providers
-    const providers: ProviderId[] = ['globoplay', 'mubi', 'filmicca', 'looke', 'spcine'];
+    const providers: ProviderId[] = ['globoplay', 'mubi', 'filmicca', 'looke', 'spcine', 'criterionchannel'];
     const tokens: Record<string, string | null> = {};
     for (const p of providers) {
       tokens[p] = await api.cookies.getProviderToken(WEBVIEW_PARTITION, p);

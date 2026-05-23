@@ -203,7 +203,7 @@ export function SettingsPanel({ settings, onSettingsChange }: SettingsPanelProps
             Cesio-138 v2.0.1 — Streaming Video Downloader
           </p>
           <p className="text-xs text-text-muted">
-            Supported: Globoplay, Mubi, Filmicca, Looke, Spcine Play
+            Supported: Globoplay, Mubi, Filmicca, Looke, Spcine Play, Criterion Channel
           </p>
           <p className="text-xs text-text-muted">
             Requires: N_m3u8DL-RE, mp4decrypt, ffmpeg

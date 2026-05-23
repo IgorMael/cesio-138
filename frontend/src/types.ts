@@ -1,4 +1,4 @@
-export type ProviderId = 'globoplay' | 'mubi' | 'filmicca' | 'looke' | 'spcine';
+export type ProviderId = 'globoplay' | 'mubi' | 'filmicca' | 'looke' | 'spcine' | 'criterionchannel';
 
 export interface ProviderConfig {
   id: ProviderId;
@@ -43,6 +43,13 @@ export const PROVIDERS: Record<ProviderId, ProviderConfig> = {
     homeUrl: 'https://www.spcineplay.com.br',
     faviconUrl: 'https://d14z5zgripclfw.cloudfront.net/account351-i1342/favicon-1706622797.png',
     videoUrlRegex: /spcineplay\.com\.br\/videos\/(\d+)/,
+  },
+  criterionchannel: {
+    id: 'criterionchannel',
+    name: 'Criterion Channel',
+    homeUrl: 'https://www.criterionchannel.com/browse',
+    faviconUrl: 'https://www.criterionchannel.com/favicon.ico',
+    videoUrlRegex: /criterionchannel\.com\/(?:[^/]+\/)?videos\/([^/?\s]+)/,
   },
 };
 

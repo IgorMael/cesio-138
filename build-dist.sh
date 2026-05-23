@@ -155,6 +155,7 @@ fi
   --include-module=backend.providers.mubi \
   --include-module=backend.providers.looke \
   --include-module=backend.providers.spcine \
+  --include-module=backend.providers.criterion \
   --include-module=backend.tools.trim \
   --include-module=backend.tools.burn_subs \
   --include-module=backend.drm.widevine \

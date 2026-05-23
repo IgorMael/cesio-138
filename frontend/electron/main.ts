@@ -234,6 +234,20 @@ ipcMain.handle('cookies:getProviderToken', async (_event, partitionName: string,
       }
     }
 
+    if (provider === 'criterionchannel') {
+      // Criterion Channel uses _session cookie
+      const urls = ['https://www.criterionchannel.com', 'criterionchannel.com'];
+      for (const url of urls) {
+        const cookies = await ses.cookies.get({ url, name: '_session' });
+        if (cookies.length > 0) return cookies[0].value;
+      }
+      const allCookies = await ses.cookies.get({});
+      const sess = allCookies.find(
+        (c) => c.name === '_session' && c.domain?.includes('criterionchannel'),
+      );
+      if (sess) return sess.value;
+    }
+
     return null;
   } catch {
     return null;

@@ -131,4 +131,5 @@ PROVIDER_PATTERNS = {
     "filmicca": re.compile(r"filmicca\.com\.br/watch/([0-9a-f-]{36})"),
     "looke": re.compile(r"looke\.com\.br/detalhes/(\d+)"),
     "spcine": re.compile(r"spcineplay\.com\.br/videos/(\d+)"),
+    "criterionchannel": re.compile(r"criterionchannel\.com/(?:[^/]+/)?videos/([^/?\s]+)"),
 }

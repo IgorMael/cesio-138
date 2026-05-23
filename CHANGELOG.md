@@ -4,6 +4,16 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [2.2.0] — 2026-05-22
+
+### Added
+- **Criterion Channel provider**: Full support for downloading DRM-protected content from The Criterion Channel (VHX/Vimeo OTT). Auth is cookie-based (`_session`). Playback resolution uses a 4-step chain: play page → embed.vhx.tv → Vimeo config JSON → ExpressPlay license URL (self-authenticating, no custom headers needed).
+- `criterionchannel` `ProviderId` and `PROVIDERS` entry in frontend types.
+- `_session` cookie capture in the Electron `cookies:getProviderToken` IPC handler.
+- Metadata scraping (title, year, description, cover) from Criterion Channel video pages in the embedded browser.
+
+---
+
 ## [2.1.0] — 2026-05-13
 
 ### Added

@@ -25,6 +25,7 @@ from backend.providers.mubi import MubiAuth, MubiVideo
 from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
 from backend.providers.looke import LookeAuth, LookeVideo
 from backend.providers.spcine import SpcineAuth, SpcineVideo
+from backend.providers.criterion import CriterionAuth, CriterionVideo
 
 
 # ─── Provider Detection ──────────────────────────────────────────────────────
@@ -71,6 +72,11 @@ def create_auth(provider: str, token: str = "", email: str = "", password: str =
         if not token:
             auth.login()
         return auth
+    if provider == "criterionchannel":
+        auth = CriterionAuth(token=token)
+        if not token:
+            auth.login()
+        return auth
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -85,6 +91,8 @@ def create_video(provider: str, url: str, auth):
         return LookeVideo(url, auth)
     if provider == "spcine":
         return SpcineVideo(url, auth)
+    if provider == "criterionchannel":
+        return CriterionVideo(url, auth)
     raise ValueError(f"Unknown provider: {provider}")
 
 
@@ -114,6 +122,8 @@ def run_cli(video_url: str):
         token = os.environ.get("LOOKE_TOKEN", "") or token
     elif provider == "spcine":
         token = os.environ.get("SPCINE_TOKEN", "") or token
+    elif provider == "criterionchannel":
+        token = os.environ.get("CRITERION_TOKEN", "") or token
 
     extra = {}
     if provider == "looke":
