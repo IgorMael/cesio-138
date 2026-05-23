@@ -14,7 +14,7 @@ from typing import Dict, Optional
 import httpx
 
 from backend.cache import clean_filename
-from backend.config import USER_AGENT
+from backend.config import USER_AGENT, SSL_VERIFY
 from backend.providers.base import BaseAuth, BaseVideo
 
 _VIMEO_ORIGIN = "https://embed.vhx.tv"
@@ -28,6 +28,7 @@ class CriterionAuth(BaseAuth):
         self.client = httpx.Client(
             headers={"User-Agent": USER_AGENT},
             follow_redirects=True,
+            verify=SSL_VERIFY,
         )
 
     @property

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import certifi
+import ssl as _ssl
 
 # ─── Paths ────────────────────────────────────────────────────────────────────
 
@@ -19,10 +20,74 @@ import certifi
 # PROJECT_ROOT is two levels up: bin/cesio-backend(.exe) → app-data/ → root
 _is_compiled = getattr(sys, 'frozen', False) or bool(globals().get('__compiled__', False))
 
-# Use certifi's CA bundle so SSL works in compiled builds (Nuitka onefile
-# can't access the Windows cert store) and on systems with missing/outdated
-# system certificates.  Don't override if the user already set one.
+# ─── SSL ──────────────────────────────────────────────────────────────────────
+
+# Use certifi's CA bundle so SSL works in compiled builds and on systems with
+# missing/outdated system certificates.  Don't override if already set.
 os.environ.setdefault('SSL_CERT_FILE', certifi.where())
+os.environ.setdefault('REQUESTS_CA_BUNDLE', certifi.where())
+
+# GlobalSign GCC R6 AlphaSSL CA 2025 — intermediate CA used by looke.com.br.
+# The looke.com.br server does NOT send this intermediate in its TLS handshake,
+# causing "unable to get local issuer certificate" on all platforms regardless
+# of whether we use the system cert store or certifi.  We bundle it here so
+# we can inject it into the SSL context without any network requests.
+# Cert expires: 2027-05-21.  Update by fetching:
+#   http://secure.globalsign.com/cacert/gsgccr6alphasslca2025.crt
+_GLOBALSIGN_GCC_R6_ALPHASSL_2025 = """\
+-----BEGIN CERTIFICATE-----
+MIIFjTCCA3WgAwIBAgIRAIN9TriekS/nLK07x2kt3CAwDQYJKoZIhvcNAQELBQAw
+TDEgMB4GA1UECxMXR2xvYmFsU2lnbiBSb290IENBIC0gUjYxEzARBgNVBAoTCkds
+b2JhbFNpZ24xEzARBgNVBAMTCkdsb2JhbFNpZ24wHhcNMjUwNTIxMDIzNjUyWhcN
+MjcwNTIxMDAwMDAwWjBVMQswCQYDVQQGEwJCRTEZMBcGA1UEChMQR2xvYmFsU2ln
+biBudi1zYTErMCkGA1UEAxMiR2xvYmFsU2lnbiBHQ0MgUjYgQWxwaGFTU0wgQ0Eg
+MjAyNTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAJ/oiu0Bviq52UUE
+ADbFWmgu3rC7KDSMoorLN1Wd03McG3Z1aP71DlPCE33838r72Dfuj5M9LXfiQLJp
+Au6MwNExmKOzothw4x0zGf5oBYyrCMGm3fBpLPafwYQ3MchBOWMTbf83rKUPLH48
+KCJ0MnU8GUl8oA/J81wIvbbKPuNrFf6hvJDccjzc4NyxLz3A89zjV2g5whCg5O0u
+9YX4Zxk9JHuc/LvllOJO4waAYLjbWBJkz3rV3ts1SmSYnJqmyRTIjXwQgRvhEYqt
+DbRskt0W7M6cPwCze3GTBN2UHNpHkMs3YmVxku68I0aOQn5+uz//fDROP3z1Z/7I
+APteRtECAwEAAaOCAV8wggFbMA4GA1UdDwEB/wQEAwIBhjAdBgNVHSUEFjAUBggr
+BgEFBQcDAQYIKwYBBQUHAwIwEgYDVR0TAQH/BAgwBgEB/wIBADAdBgNVHQ4EFgQU
+xbSTj28r3B5Iv7cQMIXO0bK7SC0wHwYDVR0jBBgwFoAUrmwFo5MT4qLn4tcc1sfw
+f8hnU6AwewYIKwYBBQUHAQEEbzBtMC4GCCsGAQUFBzABhiJodHRwOi8vb2NzcDIu
+Z2xvYmFsc2lnbi5jb20vcm9vdHI2MDsGCCsGAQUFBzAChi9odHRwOi8vc2VjdXJl
+Lmdsb2JhbHNpZ24uY29tL2NhY2VydC9yb290LXI2LmNydDA2BgNVHR8ELzAtMCug
+KaAnhiVodHRwOi8vY3JsLmdsb2JhbHNpZ24uY29tL3Jvb3QtcjYuY3JsMCEGA1Ud
+IAQaMBgwCAYGZ4EMAQIBMAwGCisGAQQBoDIKAQMwDQYJKoZIhvcNAQELBQADggIB
+AB/uvBuZf4CiuSahwiXn4geF52roAH+6jxsEPTXTfb7bbeMDXsYgRRsOTNA70ruZ
+Tnz5DfFMuBhNoFhIFb0qR1izdy6VkdKOqFPNF2dOFI1EcnY9l2ory9mrzHqVbrL4
+vzUd17FLUVyjTVU7PAv4nxyhnO1GTeT83YlrdRF31NyR6bvZVTEERHmpbWSgeveJ
+LRtaMzlGWiLZ8IwkH7o6GH3jp/KPtDW4Npu8w64HrRZdN2pqQhi7+YKwfHM7H+2U
+dM1BGN0sjOWMVbMSB9MtCsleS2Mb7TRZEbOHxECJLLIluQypZr7Pol3+hAqrhyKI
+k+6y+Da0NeDuWxW59Ku4NvClqW1UFX1SpfNGhzVfp/CH+vPM1tySomx2jE0EnYZu
+GwVucXPBsp5nUWqUV9+143glVuS7GTg9hFPjNBInn17HbCoIIQIOzj5Vd9bK3A9U
+GxXNpwenDHEalCsD/4eQYDHPhFE7sNe0D/OXu+FAM02VZkARx37Jp4bDdujvgL9P
+vZPR3wThvDN1CTU8Bc3xea3yKFAraKcPZLkhReQUAm2VpR+HSJRPlUpYizlF9WkL
+h3KcAVCBJWvnOkVwxyU5QJMcnwW95JlOtx+9100GL99jHE5rs3gXp7F4bg8H01QT
+9jVOhBBmQ7nQoXuwI0tqal2QUqZz3eeu62CU7xBwtfYR
+-----END CERTIFICATE-----
+"""
+
+
+def _build_ssl_context() -> _ssl.SSLContext:
+    """Build an SSLContext with certifi roots plus any bundled intermediate CAs.
+
+    Some servers (e.g. looke.com.br) omit intermediate certificates from their
+    TLS handshake.  Python's ssl module does not perform AIA chasing, so
+    verification fails even when the root CA is trusted.  We pre-load the known
+    missing intermediates here so all httpx clients work out of the box.
+    """
+    ctx = _ssl.create_default_context(cafile=certifi.where())
+    ctx.load_verify_locations(cadata=_GLOBALSIGN_GCC_R6_ALPHASSL_2025)
+    return ctx
+
+
+# All httpx.Client() / httpx.get() / httpx.post() calls pass verify=SSL_VERIFY.
+# Using an SSLContext directly is more robust than a file path because it
+# persists the loaded intermediate CA across all connections in the process.
+SSL_VERIFY: _ssl.SSLContext = _build_ssl_context()
+
 if _is_compiled:
     PROJECT_ROOT = Path(sys.executable).parent.parent  # bin/cesio-backend → project root
 else:

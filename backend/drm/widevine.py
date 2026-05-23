@@ -9,7 +9,7 @@ from typing import List, Optional
 
 import httpx
 
-from backend.config import USER_AGENT
+from backend.config import USER_AGENT, SSL_VERIFY
 
 
 def get_widevine_keys(
@@ -41,6 +41,7 @@ def get_widevine_keys(
             cert_challenge = b"\x08\x04"
             cert_resp = httpx.post(
                 license_url, content=cert_challenge, headers=license_headers,
+                verify=SSL_VERIFY,
             )
             cert_resp.raise_for_status()
             cert_data = cert_resp.content
@@ -55,7 +56,7 @@ def get_widevine_keys(
             pass  # Not all servers support/require service certificates
 
         challenge = cdm.get_license_challenge(session_id, PSSH(pssh))
-        resp = httpx.post(license_url, content=challenge, headers=license_headers)
+        resp = httpx.post(license_url, content=challenge, headers=license_headers, verify=SSL_VERIFY)
         resp.raise_for_status()
 
         # DRMtoday returns JSON {"status":"OK","license":"<base64>"}

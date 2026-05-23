@@ -9,6 +9,8 @@ from typing import Optional
 
 import httpx
 
+from backend.config import SSL_VERIFY
+
 _WIDEVINE_SYSTEM_ID = bytes.fromhex("edef8ba979d64acea3c827dcd51d21ed")
 
 
@@ -22,7 +24,7 @@ def pssh_from_kid(kid: str) -> str:
 def _extract_pssh_from_init(init_url: str, headers: dict) -> Optional[str]:
     """Download an init segment and extract the Widevine PSSH box from it."""
     try:
-        r = httpx.get(init_url, headers=headers, follow_redirects=True, timeout=15)
+        r = httpx.get(init_url, headers=headers, follow_redirects=True, timeout=15, verify=SSL_VERIFY)
         r.raise_for_status()
     except Exception:
         return None
@@ -59,7 +61,7 @@ def extract_pssh_from_mpd(mpd_url: str, headers: dict) -> Optional[str]:
     Prefers the PSSH from the init segment (which reflects actual encryption)
     over the one declared in the MPD XML.
     """
-    r = httpx.get(mpd_url, headers=headers, follow_redirects=True)
+    r = httpx.get(mpd_url, headers=headers, follow_redirects=True, verify=SSL_VERIFY)
     r.raise_for_status()
 
     mpd_pssh = None

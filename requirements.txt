@@ -1,4 +1,4 @@
-certifi==2025.5.11
+certifi==2025.4.26
 construct==2.8.8
 frida==17.8.3
 httpx==0.28.1

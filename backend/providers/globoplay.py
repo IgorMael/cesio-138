@@ -11,7 +11,7 @@ from typing import Dict, Optional
 import httpx
 
 from backend.cache import clean_filename
-from backend.config import USER_AGENT
+from backend.config import USER_AGENT, SSL_VERIFY
 from backend.providers.base import BaseAuth, BaseVideo
 
 # ─── Globoplay API Endpoints ─────────────────────────────────────────────────
@@ -36,6 +36,7 @@ class GloboAuth(BaseAuth):
                 "Referer": "https://globoplay.globo.com/",
             },
             follow_redirects=True,
+            verify=SSL_VERIFY,
         )
 
     @property
