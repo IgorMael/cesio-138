@@ -10,7 +10,7 @@ from typing import Dict, Optional
 import httpx
 
 from backend.cache import clean_filename
-from backend.config import USER_AGENT
+from backend.config import USER_AGENT, SSL_VERIFY
 from backend.providers.base import BaseAuth, BaseVideo
 
 # ─── Magine / Filmicca API Endpoints ─────────────────────────────────────────
@@ -49,6 +49,7 @@ class FilmiccaAuth(BaseAuth):
                 "Magine-AccessToken": FILMICCA_ACCESS_TOKEN,
             },
             follow_redirects=True,
+            verify=SSL_VERIFY,
         )
 
     @property
@@ -171,6 +172,7 @@ class FilmiccaVideo(BaseVideo):
                 headers={"User-Agent": USER_AGENT},
                 follow_redirects=True,
                 timeout=15,
+                verify=SSL_VERIFY,
             )
             r.raise_for_status()
             # Find the ViewableInterface entry for this specific magineId

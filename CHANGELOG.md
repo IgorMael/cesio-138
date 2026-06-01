@@ -24,12 +24,32 @@ All notable changes to Cesio-138 are documented here.
 ## [2.2.0] — 2026-05-22
 
 ### Added
-- **Criterion Channel provider**: Full support for downloading DRM-protected content from The Criterion Channel (VHX/Vimeo OTT). Auth is cookie-based (`_session`). Playback resolution uses a 4-step chain: play page → embed.vhx.tv → Vimeo config JSON → ExpressPlay license URL (self-authenticating, no custom headers needed).
-- `criterionchannel` `ProviderId` and `PROVIDERS` entry in frontend types.
-- `_session` cookie capture in the Electron `cookies:getProviderToken` IPC handler.
+- **Criterion Channel provider**: Full support for downloading DRM-protected content from The Criterion Channel (VHX/Vimeo OTT). Auth is cookie-based (_session). Playback resolution uses a 4-step chain: play page → embed.vhx.tv → Vimeo config JSON → ExpressPlay license URL (self-authenticating, no custom headers needed).
+- criterionchannel ProviderId and PROVIDERS entry in frontend types.
+- _session cookie capture in the Electron cookies:getProviderToken IPC handler.
 - Metadata scraping (title, year, description, cover) from Criterion Channel video pages in the embedded browser.
 
+### Fixed
+- **SSL certificate verification on Windows builds (looke.com.br)** — The v2.1.1 approach
+  (SSL_CERT_FILE env var) only works on Linux/macOS where Python uses OpenSSL and respects that
+  variable. On Windows, ssl.create_default_context() uses load_default_certs() (Windows cert
+  store) and ignores SSL_CERT_FILE. Furthermore, looke.com.br does not send its intermediate CA
+  (GlobalSign GCC R6 AlphaSSL CA 2025) in the TLS handshake at all, causing
+  [SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate on every platform.
+  Fixed by embedding the missing intermediate CA as a PEM constant in ackend/config.py and
+  building an ssl.SSLContext (SSL_VERIFY) that combines certifi root bundle with this
+  intermediate. All httpx.Client() / httpx.get() / httpx.post() calls pass
+  erify=SSL_VERIFY. The intermediate cert expires 2027-05-21.
+- **
+pm run electron:dev blank screen on Windows** — The lectron:dev npm script passed
+  --ozone-platform=x11 to Electron, which is a Linux-only Wayland/X11 flag. On Windows this
+  caused the Chromium renderer to fail, producing a blank window. Removed the flag.
+- **Settings page footer showed wrong version** — The About section in SettingsPanel was
+  hardcoded as v2.0.1. It now reads __APP_VERSION__ injected by Vite at build/dev time from
+  package.json, so it always matches the actual release version.
+
 ---
+
 
 ## [2.1.0] — 2026-05-13
 

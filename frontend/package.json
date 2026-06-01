@@ -14,7 +14,7 @@
     "dev": "vite",
     "build": "tsc && vite build && tsc -p tsconfig.electron.json && node scripts/obfuscate-electron.mjs",
     "preview": "vite preview",
-    "electron:dev": "tsc -p tsconfig.electron.json && concurrently \"vite\" \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://localhost:5173 && electron . --ozone-platform=x11\"",
+    "electron:dev": "tsc -p tsconfig.electron.json && concurrently \"vite\" \"tsc -p tsconfig.electron.json --watch\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:build": "npm run build && electron-builder"
   },
   "dependencies": {

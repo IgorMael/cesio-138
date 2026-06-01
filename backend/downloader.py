@@ -20,6 +20,7 @@ from backend.config import (
     TMP_DIR,
     USER_AGENT,
     WVD_PATH,
+    SSL_VERIFY,
 )
 from backend.drm.pssh import extract_pssh_from_mpd
 from backend.drm.widevine import get_widevine_keys
@@ -165,7 +166,7 @@ def download(
                 try:
                     _log(f"[*] Downloading external subtitle: {lang}", emit)
                     import httpx as _httpx
-                    r = _httpx.get(url, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=60)
+                    r = _httpx.get(url, headers={"User-Agent": USER_AGENT}, follow_redirects=True, timeout=60, verify=SSL_VERIFY)
                     r.raise_for_status()
                     sub_path.write_bytes(r.content)
                     sub_files.append(sub_path)
