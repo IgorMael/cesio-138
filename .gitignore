@@ -33,3 +33,4 @@ release/
 # PyInstaller
 tmp/
 *.spec
+temp_data/
