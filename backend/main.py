@@ -20,6 +20,13 @@ from backend.config import PROVIDER_PATTERNS, INCLUDE_SUBS, MULTI_THREAD
 from backend.downloader import download
 from backend.tools.trim import trim_video
 from backend.tools.burn_subs import probe_tracks, burn_subtitle
+from backend.tools.hardsub_remove import (
+    check_installation,
+    detect_gpu,
+    install_vsr_suite,
+    extract_srt_with_vse,
+    remove_hardsub,
+)
 from backend.providers.globoplay import GloboAuth, GloboplayVideo
 from backend.providers.mubi import MubiAuth, MubiVideo
 from backend.providers.filmicca import FilmiccaAuth, FilmiccaVideo
@@ -276,6 +283,105 @@ def ipc_handle(command: dict):
         except Exception as e:
             ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
 
+    elif cmd == "tool:hardsub_check":
+        tool_id = command.get("id", "hardsub_check")
+        data_dir = command.get("data_dir") or None
+        try:
+            status = check_installation(data_dir)
+            ipc_send({"event": "tool_hardsub_status", "id": tool_id, **status})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
+    elif cmd == "tool:hardsub_install":
+        tool_id = command.get("id", "hardsub_install")
+        gpu_type = command.get("gpu_type", "") or detect_gpu()
+        data_dir = command.get("data_dir") or None
+
+        def emit(data: dict):
+            ipc_send({**data, "id": tool_id})
+
+        try:
+            install_vsr_suite(gpu_type=gpu_type, emit=emit, data_dir=data_dir)
+            ipc_send({"event": "tool_done", "id": tool_id})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
+    elif cmd == "tool:hardsub_run":
+        tool_id = command.get("id", "hardsub_run")
+        input_path = command.get("input_path", "")
+        sub_area = command.get("sub_area", [0.75, 0.92, 0.05, 0.95])
+        inpaint_mode = command.get("inpaint_mode", "sttn-auto")
+        chunk_minutes = int(command.get("chunk_minutes", 30))
+        do_extract_srt = bool(command.get("extract_srt", False))
+        srt_language = command.get("srt_language", "pt")
+        output_path = command.get("output_path") or None
+        data_dir = command.get("data_dir") or None
+
+        def emit(data: dict):
+            ipc_send({**data, "id": tool_id})
+
+        def _remapped(base_emit, offset_pct: int, range_pct: int):
+            def inner(data):
+                if data.get("event") == "tool_progress":
+                    pct = int(data.get("percent", 0))
+                    data = {**data, "percent": offset_pct + int(pct * range_pct / 100)}
+                base_emit(data)
+            return inner
+
+        try:
+            from pathlib import Path as _Path
+            status = check_installation(data_dir)
+            if not status.get("installed"):
+                raise RuntimeError("VSR is not installed. Please run the setup first.")
+
+            venv_python = status["venv_python"]
+            vsr_path = status["vsr_path"]
+            vse_path = status.get("vse_path")
+
+            if not output_path:
+                inp = _Path(input_path)
+                output_path = str(inp.parent / f"{inp.stem}_no_hardsub{inp.suffix}")
+
+            srt_path = str(_Path(output_path).with_suffix(".srt"))
+
+            if do_extract_srt:
+                if not status.get("vse_available"):
+                    emit({"event": "tool_log",
+                          "message": "[!] VSE not available — skipping OCR extraction."})
+                    vsr_emit = emit
+                else:
+                    ocr_emit = _remapped(emit, 0, 25)
+                    vsr_emit = _remapped(emit, 25, 75)
+                    extract_srt_with_vse(
+                        venv_python=venv_python,
+                        vse_path=vse_path,
+                        input_path=input_path,
+                        language=srt_language,
+                        sub_area_fractions=tuple(sub_area),
+                        output_srt=srt_path,
+                        emit=ocr_emit,
+                    )
+            else:
+                vsr_emit = emit
+
+            result = remove_hardsub(
+                venv_python=venv_python,
+                vsr_path=vsr_path,
+                input_path=input_path,
+                output_path=output_path,
+                sub_area_fractions=tuple(sub_area),
+                inpaint_mode=inpaint_mode,
+                chunk_minutes=chunk_minutes,
+                emit=vsr_emit,
+            )
+
+            extra = {}
+            if do_extract_srt and _Path(srt_path).exists():
+                extra["srt_path"] = srt_path
+            ipc_send({"event": "tool_done", "id": tool_id, "output_path": result, **extra})
+        except Exception as e:
+            ipc_send({"event": "tool_error", "id": tool_id, "message": str(e)})
+
     else:
         ipc_send({"event": "error", "message": f"Unknown command: {cmd}"})
 
@@ -294,7 +400,8 @@ def run_ipc():
             continue
 
         # Run downloads and tools in a thread so IPC loop stays responsive
-        if command.get("cmd") in ("download", "tool:trim", "tool:probe_tracks", "tool:burn_subs"):
+        if command.get("cmd") in ("download", "tool:trim", "tool:probe_tracks", "tool:burn_subs",
+                                    "tool:hardsub_install", "tool:hardsub_run"):
             t = threading.Thread(target=ipc_handle, args=(command,), daemon=True)
             t.start()
         else:

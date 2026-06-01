@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { BurnSubsTool } from './tools/BurnSubsTool';
+import { HardsubRemoveTool } from './tools/HardsubRemoveTool';
+import type { HardsubRunOptions } from '../types';
 
 // ─── Tool registry ─────────────────────────────────────────────────────────
 
@@ -36,6 +38,18 @@ const TOOLS: ToolDef[] = [
         <line x1="12" y1="17" x2="12" y2="21" />
         <line x1="6" y1="11" x2="18" y2="11" />
         <line x1="6" y1="14" x2="14" y2="14" />
+      </svg>
+    ),
+  },
+  {
+    id: 'hardsub_remove',
+    name: 'Remove Hardsub',
+    description: 'Remove hardcoded subtitles from video using AI inpainting',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <line x1="4" y1="21" x2="20" y2="21" strokeDasharray="4 2" />
+        <line x1="1" y1="1" x2="23" y2="23" />
       </svg>
     ),
   },
@@ -156,9 +170,10 @@ export interface ToolsPanelProps {
     audioStreamIndex: number,
     subtitleSource: { type: 'internal'; index: number } | { type: 'external'; path: string },
   ) => void;
+  onStartHardsubRemove: (inputFile: string, options: HardsubRunOptions) => void;
 }
 
-export function ToolsPanel({ onStartTrim, onStartBurnSubs }: ToolsPanelProps) {
+export function ToolsPanel({ onStartTrim, onStartBurnSubs, onStartHardsubRemove }: ToolsPanelProps) {
   const [activeTool, setActiveTool] = useState<string>(TOOLS[0].id);
 
   return (
@@ -199,6 +214,7 @@ export function ToolsPanel({ onStartTrim, onStartBurnSubs }: ToolsPanelProps) {
         </p>
         {activeTool === 'trim' && <TrimTool onStart={onStartTrim} />}
         {activeTool === 'burn_subs' && <BurnSubsTool onStart={onStartBurnSubs} />}
+        {activeTool === 'hardsub_remove' && <HardsubRemoveTool onStart={onStartHardsubRemove} />}
       </div>
     </div>
   );

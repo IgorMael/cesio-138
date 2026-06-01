@@ -60,7 +60,7 @@ export default function App() {
 
   const { send: pythonSend, subscribe: pythonSubscribe } = usePython();
   const { downloads, startDownload, removeDownload, clearCompleted } = useDownloads(pythonSend, pythonSubscribe);
-  const { toolJobs, startTrimJob, startBurnSubsJob, removeToolJob, clearCompletedToolJobs } = useToolJobs(pythonSend, pythonSubscribe);
+  const { toolJobs, startTrimJob, startBurnSubsJob, startHardsubRemoveJob, removeToolJob, clearCompletedToolJobs } = useToolJobs(pythonSend, pythonSubscribe);
   const { glbid, partition, refreshCookies, getTokenForProvider, isProviderLoggedIn } = useCookies();
 
   const handleDownload = async (url: string, metadata?: VideoMetadata) => {
@@ -140,6 +140,7 @@ export default function App() {
             <ToolsPanel
               onStartTrim={(f, s, e) => { startTrimJob(f, s, e); setShowDownloads(true); }}
               onStartBurnSubs={(f, a, sub) => { startBurnSubsJob(f, a, sub); setShowDownloads(true); }}
+              onStartHardsubRemove={(f, opts) => { startHardsubRemoveJob(f, opts); setShowDownloads(true); }}
             />
           )}
 

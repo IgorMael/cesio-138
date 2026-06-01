@@ -143,7 +143,26 @@ export interface AppSettings {
   lastProvider: ProviderId;
 }
 
-export type ToolId = 'trim' | 'burn_subs';
+export type ToolId = 'trim' | 'burn_subs' | 'hardsub_remove';
+
+export interface HardsubStatus {
+  installed: boolean;
+  vse_available: boolean;
+  gpu_type: string;
+  gpu_name: string;
+  vsr_path?: string;
+  vse_path?: string;
+  venv_python?: string;
+}
+
+export interface HardsubRunOptions {
+  subArea: [number, number, number, number]; // ymin, ymax, xmin, xmax (0-1 fractions)
+  inpaintMode: string;
+  chunkMinutes: number;
+  extractSrt?: boolean;
+  srtLanguage?: string;
+  outputPath?: string;
+}
 
 export interface ToolJob {
   id: string;

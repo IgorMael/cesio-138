@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { ToolJob, ToolId } from '../types';
+import type { ToolJob, ToolId, HardsubRunOptions } from '../types';
 
 /** Cross-platform basename — works on both / and \\ paths */
 function basename(filePath: string): string {
@@ -103,6 +103,34 @@ export function useToolJobs(
     return job.id;
   }, [createJob, listenForJob, pythonSend]);
 
+  // ── Hardsub Remove ───────────────────────────────────────────────────────
+  const startHardsubRemoveJob = useCallback((
+    inputFile: string,
+    options: HardsubRunOptions,
+  ) => {
+    const modeLabel = options.inpaintMode;
+    const ocrLabel = options.extractSrt ? ', +OCR' : '';
+    const job = createJob(
+      'hardsub_remove',
+      'Remove Hardsub',
+      `${basename(inputFile)} — ${modeLabel}, ${options.chunkMinutes}min chunks${ocrLabel}`,
+    );
+    setToolJobs(prev => [job, ...prev]);
+    listenForJob(job.id);
+    pythonSend({
+      cmd: 'tool:hardsub_run',
+      id: job.id,
+      input_path: inputFile,
+      sub_area: options.subArea,
+      inpaint_mode: options.inpaintMode,
+      chunk_minutes: options.chunkMinutes,
+      extract_srt: options.extractSrt ?? false,
+      srt_language: options.srtLanguage ?? 'pt',
+      output_path: options.outputPath ?? null,
+    });
+    return job.id;
+  }, [createJob, listenForJob, pythonSend]);
+
   // ── Management ───────────────────────────────────────────────────────────
   const removeToolJob = useCallback((id: string) => {
     setToolJobs(prev => prev.filter(j => j.id !== id));
@@ -112,5 +140,5 @@ export function useToolJobs(
     setToolJobs(prev => prev.filter(j => j.status === 'running'));
   }, []);
 
-  return { toolJobs, startTrimJob, startBurnSubsJob, removeToolJob, clearCompletedToolJobs };
+  return { toolJobs, startTrimJob, startBurnSubsJob, startHardsubRemoveJob, removeToolJob, clearCompletedToolJobs };
 }

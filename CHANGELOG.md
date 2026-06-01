@@ -4,6 +4,23 @@ All notable changes to Cesio-138 are documented here.
 
 ---
 
+## [2.3.0] — 2026-06-01
+
+### Added
+- **Remove Hardsub tool**: AI-powered removal of hardcoded subtitles from video using [video-subtitle-remover](https://github.com/YaoFANGUK/video-subtitle-remover) (VSR) with optional OCR extraction via [video-subtitle-extractor](https://github.com/YaoFANGUK/video-subtitle-extractor) (VSE).
+  - Auto-detects GPU (NVIDIA CUDA 12/11, AMD/Intel DirectML, CPU fallback) and installs the appropriate ML frameworks.
+  - VSR and VSE are cloned from GitHub and share a single virtual environment (`{data_dir}/tools/hardsub/venv/`) to avoid duplicate PaddlePaddle downloads. Requires Python 3.9+.
+  - Chunked processing splits the video with ffmpeg before inpainting; completed chunks are skipped on retry (resume support). Chunk size is configurable (5–60 min).
+  - Five inpaint modes available: STTN Auto (default), STTN Detect, LaMa, ProPainter, OpenCV. The UI shows only the recommended mode by default with a "see more options" toggle.
+  - Optional OCR subtitle extraction produces a `.srt` file alongside the cleaned video. Supports 12 languages (Portuguese, English, Spanish, French, German, Italian, Japanese, Korean, Chinese Simplified/Traditional, Arabic, Russian).
+  - Sub-area presets: Bottom (default), Top, Center, or custom fraction coordinates (ymin/ymax/xmin/xmax).
+- `tool:hardsub_check`, `tool:hardsub_install`, `tool:hardsub_run` IPC commands in the Python backend.
+- `HardsubRemoveTool` React component, `useToolJobs.startHardsubRemoveJob`, `HardsubStatus` / `HardsubRunOptions` TypeScript types.
+- `backend/tools/hardsub_remove.py`: GPU detection, install check, installer, chunked VSR pipeline.
+- `backend/tools/vse_wrapper.py`: standalone script run inside the hardsub venv; handles VSE OCR and emits JSONL progress events.
+
+---
+
 ## [2.2.0] — 2026-05-22
 
 ### Added
