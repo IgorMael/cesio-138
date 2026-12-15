@@ -1,6 +1,6 @@
 # Cesio-138
 
-Desktop app for downloading DRM-protected video content from streaming platforms. Built with Electron, React, and a Python backend.
+Desktop app for downloading video content from streaming platforms. Built with Electron, React, and a Python backend.
 
 > **For personal use only.** Only use content you have the right to access.
 
